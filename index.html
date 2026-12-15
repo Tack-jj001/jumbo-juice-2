@@ -67,6 +67,14 @@ tr.tot td{font-weight:700;color:#c76a00}
 .lbl .cod{font-size:30px;font-weight:700;margin-top:4px}
 .pick{display:flex;gap:8px;align-items:center;padding:6px 0;border-bottom:1px solid var(--bd)}
 .pick input{width:22px;height:22px;flex:0 0 auto}
+/* รายการที่โอนแล้ว: พื้นเขียวพาสเทล (เก็บปลายทางไม่ไฮไลท์) */
+.card.paidhl{background:#e9f8ee;border-color:#b5e3c3}
+.crow.paidhl,.pick.paidhl{background:#e9f8ee;border-radius:8px;padding-left:8px;padding-right:8px}
+.crow.paidhl:active{background:#d6f1df}
+tr.paidhl td{background:#e9f8ee}
+.adsbox{background:#fff8ec;border:1px solid #ffd9a3;border-radius:10px;padding:8px 10px;margin:0 0 10px}
+.adsbox label{margin-top:0;color:var(--tx);font-weight:600}
+@media print{.paidhl,tr.paidhl td{background:#fff!important}}
 @media print{
  header,.noprint{display:none!important}
  body{background:#fff;color:#000;padding:0}
@@ -211,7 +219,7 @@ tr.tot td{font-weight:700;color:#c76a00}
 <section class="sec" id="s-sum">
  <div class="card">
   <h2>สรุปรายวัน</h2>
-  <p class="mu">กรอกค่าขนส่ง ค่ายิงแอด และค่าใช้จ่ายอื่นๆ (เช่น ซื้อกล่อง เทปกาว สติ๊กเกอร์) ของแต่ละวันในช่องสีขาวได้เลย ระบบหักออกจากกำไรสุทธิให้</p>
+  <p class="mu">กรอกค่าขนส่ง และค่าใช้จ่ายอื่นๆ (เช่น ซื้อกล่อง เทปกาว สติ๊กเกอร์) ของแต่ละวันในช่องสีขาวได้เลย ระบบหักออกจากกำไรให้ ค่ายิงแอดกรอกเป็นยอดรวมรายเดือนครั้งเดียวที่ "สรุปรายเดือน" ด้านล่าง กำไรรายวันจึงยังไม่หักค่าแอด</p>
   <div style="display:flex;gap:6px;margin-bottom:8px"><input type="date" id="expd" style="flex:1"><button class="btn g" style="margin:0" onclick="addExpDay()">+ เพิ่มวันที่ไม่มีออเดอร์</button></div>
   <div class="tw" id="dsum"></div>
  </div>
@@ -222,6 +230,10 @@ tr.tot td{font-weight:700;color:#c76a00}
  </div>
  <div class="card">
   <h2>สรุปรายเดือน / รวมทั้งปี</h2>
+  <div class="adsbox"><label>ค่ายิงแอดรายเดือน (กรอกยอดรวมทั้งเดือนครั้งเดียว)</label>
+   <div class="row"><div><label>เดือน</label><input type="month" id="adm" onchange="adsPick()"></div><div><label>ยอดรวมทั้งเดือน (฿)</label><input type="number" inputmode="decimal" id="ada" placeholder="0"></div></div>
+   <button class="btn" style="margin:8px 0 0" onclick="saveAdsM()">บันทึกค่าแอดเดือนนี้</button>
+   <p class="mu" style="margin:6px 0 0">กรอกซ้ำเดือนเดิมจะแทนที่ยอดเก่า (ไม่บวกเพิ่ม) แก้ได้ในช่องค่าแอดของตารางด้านล่างด้วย ใส่ 0 เพื่อลบ</p></div>
   <select id="yr" onchange="renderSummary()" style="max-width:160px"></select>
   <div class="tw" id="ysum" style="margin-top:8px"></div>
   <p class="mu">ช่องเทียบเดือนก่อน: เขียว = เพิ่มขึ้น แดง = ลดลง (ม.ค. เทียบกับ ธ.ค. ปีก่อน) แถวรวมทั้งปีเทียบกับปีก่อนหน้า ช่อง - คือไม่มียอดเดือนก่อนให้เทียบ</p>
@@ -352,6 +364,16 @@ function load(){
  try{S=JSON.parse(localStorage.getItem(KEY))}catch(e){S=null}
  if(!S||!Array.isArray(S.products)){S={products:[mk('Jumbo Juice Pro',690,690,0,0),mk('Jumbo Mini',490,490,0,0)],orders:[],batches:[]}}
  S.orders=S.orders||[];S.batches=S.batches||[];S.settings=Object.assign({rate:0,extra:0,codFee:30,codFree:2},S.settings);S.exp=S.exp||{};S.adj=S.adj||[];fixProds();
+ if(migAds()){try{localStorage.setItem(KEY,JSON.stringify(S))}catch(e){}}
+}
+/* ค่ายิงแอดเก็บเป็นยอดรวมรายเดือนใน S.settings.adsM {'YYYY-MM': บาท}
+   ข้อมูลเดิมที่กรอกรายวัน (S.exp[วัน].ads) ย้ายมารวมเป็นยอดของเดือนนั้นให้อัตโนมัติ ไม่หาย */
+function migAds(){
+ var ch=false,m=S.settings.adsM;if(!m||typeof m!=='object'||Array.isArray(m)){m=S.settings.adsM={};}
+ Object.keys(S.exp||{}).forEach(function(d){var e=S.exp[d];if(!e||!('ads' in e))return;
+  var v=parseFloat(e.ads)||0;if(v&&/^\d{4}-\d{2}/.test(d)){var k=d.slice(0,7);m[k]=Math.round(((parseFloat(m[k])||0)+v)*100)/100}
+  delete e.ads;ch=true;if(!Object.keys(e).some(function(f){var x=e[f];return Array.isArray(x)?x.length:+x}))delete S.exp[d]});
+ return ch;
 }
 function save(){renderLow();if(CL.on){clSync();return}try{localStorage.setItem(KEY,JSON.stringify(S))}catch(e){say('บันทึกไม่สำเร็จ (พื้นที่เต็ม?) ลองสำรองข้อมูลแล้วลดขนาดรูปสินค้า')}}
 
@@ -523,7 +545,7 @@ function setCod(){S.settings.codFee=parseFloat($('cfee').value)||0;S.settings.co
 function renderReview(){
  $('revbar').style.display=D.length?'block':'none';
  $('review').innerHTML=D.map(function(d,i){
-  return '<div class="card" id="rc'+i+'"><b>#'+(i+1)+'</b> <button class="btn r" style="float:right;margin:0;padding:6px 10px" onclick="delD('+i+')">ลบ</button>'+
+  return '<div class="card'+(d.pay==='paid'?' paidhl':'')+'" id="rc'+i+'"><b>#'+(i+1)+'</b> <button class="btn r" style="float:right;margin:0;padding:6px 10px" onclick="delD('+i+')">ลบ</button>'+
   '<label>ชื่อ</label><input value="'+esc(d.name)+'" oninput="upd('+i+',\'name\',this.value)">'+
   '<div class="row"><div><label>เบอร์โทร</label><input inputmode="tel" value="'+esc(d.phone)+'" oninput="upd('+i+',\'phone\',this.value)"></div>'+
   '<div><label>เบอร์สำรอง</label><input value="'+esc(d.phone2)+'" oninput="upd('+i+',\'phone2\',this.value)"></div></div>'+
@@ -543,6 +565,7 @@ function upd(i,f,v){
  if(f==='amount'){v=parseFloat(v)||0;d.auto=false}
  d[f]=v;
  if(d.auto&&f==='pay'){d.amount=calc(d);var a=$('am'+i);if(a)a.value=d.amount}
+ if(f==='pay'){var rc=$('rc'+i);if(rc)rc.classList.toggle('paidhl',v==='paid')}
  warn();
 }
 function updI(i,j,f,v){
@@ -591,7 +614,7 @@ function doImport(){
 }
 var HOPEN={},HKS={};
 function histList(bid){var os=S.orders.filter(function(o){return o.batch===bid});HKS[bid]=os.map(ck);
- return '<div class="hl">'+(os.length?os.map(function(o,i){return '<div class="crow" onclick="openCust(HKS[\''+bid+'\']['+i+'])"><div style="min-width:0"><div class="cn">'+esc(o.name||'-')+(o.ret?'<span class="rtag">ตีกลับ</span>':'')+'</div><div class="mu">'+esc(o.phone||'ไม่มีเบอร์')+' · '+esc(oText(o))+'</div></div><div class="cs"><b>'+fmt(o.amount)+' ฿</b><div class="mu">'+(o.pay==='paid'?'โอนแล้ว':'COD')+'</div></div></div>'}).join(''):'<div class="mu">ไม่มีออเดอร์</div>')+'</div>'}
+ return '<div class="hl">'+(os.length?os.map(function(o,i){return '<div class="crow'+(o.pay==='paid'?' paidhl':'')+'" onclick="openCust(HKS[\''+bid+'\']['+i+'])"><div style="min-width:0"><div class="cn">'+esc(o.name||'-')+(o.ret?'<span class="rtag">ตีกลับ</span>':'')+'</div><div class="mu">'+esc(o.phone||'ไม่มีเบอร์')+' · '+esc(oText(o))+'</div></div><div class="cs"><b>'+fmt(o.amount)+' ฿</b><div class="mu">'+(o.pay==='paid'?'โอนแล้ว':'COD')+'</div></div></div>'}).join(''):'<div class="mu">ไม่มีออเดอร์</div>')+'</div>'}
 function renderHist(){
  var b=S.batches.slice().reverse();
  $('hist').innerHTML=b.length?b.map(function(x){
@@ -650,7 +673,7 @@ function custDetail(c){
  h+='<div class="card"><h2>ประวัติการสั่ง</h2><div class="tw"><table style="min-width:560px"><tr><th>วันที่</th><th>รุ่น</th><th>สถานะ</th><th>ยอด (฿)</th><th></th></tr>'+os.map(function(o){
   var st=o.ret?'<span class="rtag" style="margin:0">ตีกลับ '+esc(o.ret)+'</span>':(o.pay==='paid'?'โอนแล้ว':'COD');
   var bt=o.ret?'<button class="btn g" style="margin:0;padding:4px 10px" onclick="unretOrder(\''+o.id+'\')">ยกเลิกตีกลับ</button>':(o.pay==='cod'?'<button class="btn r" style="margin:0;padding:4px 10px" onclick="retOrder(\''+o.id+'\')">ตีกลับ</button>':'');
-  return '<tr><td>'+esc(o.date)+'</td><td style="text-align:left;white-space:normal">'+esc(oText(o))+'</td><td>'+st+'</td><td>'+fmt(o.amount)+'</td><td>'+bt+'</td></tr>'}).join('')+'</table></div>'+
+  return '<tr'+(o.pay==='paid'?' class="paidhl"':'')+'><td>'+esc(o.date)+'</td><td style="text-align:left;white-space:normal">'+esc(oText(o))+'</td><td>'+st+'</td><td>'+fmt(o.amount)+'</td><td>'+bt+'</td></tr>'}).join('')+'</table></div>'+
  '<p class="mu">กด "ตีกลับ" เมื่อพัสดุ COD ถูกส่งคืน แอปจะคืนสต๊อก และหักกำไรของบิลนั้นออกเป็นมูลค่าเสียหายในวันที่กด (ดูได้ในสรุปยอด)</p></div>';
  return h;
 }
@@ -745,7 +768,7 @@ function renderLabels(reset){
  if(dates.length)sel.value=(cur&&dates.indexOf(cur)>=0)?cur:dates[0];
  var list=S.orders.filter(function(o){return o.date===sel.value});
  if(reset){SEL={};list.forEach(function(o){SEL[o.id]=true})}
- $('lpick').innerHTML=list.map(function(o){return '<label class="pick" style="color:var(--tx);font-size:15px;margin:0"><input type="checkbox" '+(SEL[o.id]?'checked':'')+' onchange="SEL[\''+o.id+'\']=this.checked;renderLabels()"><span>'+esc(o.name)+' · '+esc(oText(o))+'</span></label>'}).join('')||'<div class="mu">ยังไม่มีออเดอร์ในวันนี้</div>';
+ $('lpick').innerHTML=list.map(function(o){return '<label class="pick'+(o.pay==='paid'?' paidhl':'')+'" style="color:var(--tx);font-size:15px;margin:0"><input type="checkbox" '+(SEL[o.id]?'checked':'')+' onchange="SEL[\''+o.id+'\']=this.checked;renderLabels()"><span>'+esc(o.name)+' · '+esc(oText(o))+' · '+(o.pay==='paid'?'โอนแล้ว':'COD')+'</span></label>'}).join('')||'<div class="mu">ยังไม่มีออเดอร์ในวันนี้</div>';
  var out=$('lout'),mode=$('lcol').value;out.className='lgrid '+mode;
   if(mode==='p57'){out.innerHTML=list.filter(function(o){return SEL[o.id]}).map(function(o){return '<div class="l57"><img src="'+labelURL(o)+'" alt=""></div>'}).join('');return}
   out.innerHTML=list.filter(function(o){return SEL[o.id]}).map(function(o){
@@ -866,15 +889,26 @@ function tbl(rows,total,lab,copyFn){
  return h+'</table>';
 }
 var AL={m:false};
-function extra(fn,k){
- var r={ship:0,ads:0,oth:0,loss:0};
- Object.keys(S.exp).forEach(function(d){if(fn(d)===k){var e=S.exp[d];r.ship+=+e.ship||0;r.ads+=+e.ads||0;r.oth+=+e.oth||0}});
+function dim(ym){return new Date(+ym.slice(0,4),+ym.slice(5,7),0).getDate()}
+function ymDays(ym){var n=dim(ym),a=[];for(var i=1;i<=n;i++)a.push(ym+'-'+(i<10?'0':'')+i);return a}
+/* ค่าแอดของช่วง k: ช่วงที่ครอบทั้งเดือน (เดือน/ไตรมาส/ปี) ได้เต็มยอด ช่วงที่เล็กกว่าเดือน (สัปดาห์) ได้ตามสัดส่วนจำนวนวัน */
+function adsFor(fn,k){
+ var m=S.settings.adsM||{},t=0;
+ Object.keys(m).forEach(function(ym){var A=parseFloat(m[ym])||0;if(!A||!/^\d{4}-\d{2}$/.test(ym))return;
+  var n=dim(ym),a=fn(ym+'-01'),b=fn(ym+'-'+n);
+  if(a===k&&b===k){t+=A;return}
+  var c=ymDays(ym).filter(function(d){return fn(d)===k}).length;if(c)t+=A*c/n});
+ return t;
+}
+function extra(fn,k,noAds){
+ var r={ship:0,ads:noAds?0:adsFor(fn,k),oth:0,loss:0};
+ Object.keys(S.exp).forEach(function(d){if(fn(d)===k){var e=S.exp[d];r.ship+=+e.ship||0;r.oth+=+e.oth||0}});
  S.adj.forEach(function(a){if(fn(a.date)===k)r.loss+=+a.loss||0});
  return r;
 }
 function adjCount(fn,k,t){return S.adj.filter(function(a){return fn(a.date)===k&&a.type===t}).reduce(function(n,a){return n+a.qty},0)}
-function rowData(ords,fn,k){
- var a=agg(ords),x=extra(fn,k);
+function rowData(ords,fn,k,noAds){
+ var a=agg(ords),x=extra(fn,k,noAds);
  a.ship=x.ship;a.ads=x.ads;a.oth=x.oth;a.loss=x.loss;a.net=a.rev-a.cost-a.ship-a.ads-a.oth-a.loss;
  a.rt=adjCount(fn,k,'return');a.ds=adjCount(fn,k,'damage');a.cl=adjCount(fn,k,'claim');
  a.cb=0;a.cr=0;ords.forEach(function(o){if(o.pay==='cod'){a.cb++;if(o.ret)a.cr++}});return a;
@@ -882,6 +916,24 @@ function rowData(ords,fn,k){
 function addTot(rs){var t={b:0,q:0,rev:0,paid:0,cod:0,cost:0,ship:0,ads:0,oth:0,loss:0,net:0,rt:0,ds:0,cl:0,cb:0,cr:0};rs.forEach(function(r){for(var k in t)t[k]+=r[k]||0});return t}
 function inp(d,f,v){return '<input type="number" inputmode="decimal" value="'+(v||'')+'" placeholder="0" style="width:84px;padding:6px;text-align:right" onchange="setExp(\''+d+'\',\''+f+'\',this.value)">'}
 function setExp(d,f,v){S.exp[d]=S.exp[d]||{};S.exp[d][f]=parseFloat(v)||0;save();setTimeout(function(){var a=document.activeElement;if(!(a&&a.tagName==='INPUT'))renderSummary()},250)}
+function adsInp(m,v){return '<input type="number" inputmode="decimal" value="'+(v?Math.round(v*100)/100:'')+'" placeholder="0" style="width:96px;padding:6px;text-align:right" onchange="setAdsM(\''+m+'\',this.value)">'}
+var WANTY='';
+function setAdsM(m,v,quiet){
+ if(!/^\d{4}-\d{2}$/.test(m))return false;
+ var n=Math.round((parseFloat(v)||0)*100)/100,am=S.settings.adsM=S.settings.adsM||{};
+ if(n>0)am[m]=n;else delete am[m];
+ save();if(quiet)return true;
+ setTimeout(function(){var a=document.activeElement;if(!(a&&a.tagName==='INPUT'))renderSummary()},250);return true;
+}
+function adsPick(){var m=$('adm').value,am=S.settings.adsM||{};$('ada').value=am[m]?am[m]:''}
+function saveAdsM(){
+ var m=($('adm').value||'').trim();
+ if(!/^\d{4}-\d{2}$/.test(m)){say('เลือกเดือนก่อน');return}
+ var raw=$('ada').value.trim(),n=parseFloat(raw);
+ if(raw===''||isNaN(n)||n<0){say('ใส่ยอดค่าแอดรวมทั้งเดือน (บาท)');return}
+ setAdsM(m,n,true);WANTY=m.slice(0,4);renderSummary();
+ toast(n>0?'บันทึกค่าแอดเดือน '+m+' = '+fmt(n)+' ฿':'ลบค่าแอดเดือน '+m+' แล้ว');
+}
 function addExpDay(){var d=$('expd').value;if(!d)return;S.exp[d]=S.exp[d]||{};save();renderSummary()}
 function nc(v){return v>=0?'ok':''}
 /* เดือนก่อนหน้า (ม.ค. เทียบ ธ.ค. ปีก่อน) */
@@ -905,32 +957,35 @@ function renderSummary(){
  var g=group(S.orders,function(o){return o.date}),days=Object.keys(ds).sort().reverse(),rs=[];
  if(!days.length)$('dsum').innerHTML='<div class="mu">ยังไม่มีข้อมูล</div>';
  else{
-  var h='<table style="min-width:1040px"><tr><th>วันที่</th><th>บิล</th><th>ชิ้น</th><th>ยอดขาย</th><th>โอนแล้ว</th><th>COD</th><th>ต้นทุนสินค้า</th><th>ค่าขนส่ง</th><th>ค่าแอด</th><th>อื่นๆ</th><th>เสียหาย</th><th>กำไรสุทธิ</th><th></th></tr>';
+  var h='<table style="min-width:980px"><tr><th>วันที่</th><th>บิล</th><th>ชิ้น</th><th>ยอดขาย</th><th>โอนแล้ว</th><th>COD</th><th>ต้นทุนสินค้า</th><th>ค่าขนส่ง</th><th>อื่นๆ</th><th>เสียหาย</th><th>กำไร<br>(ยังไม่หักแอด)</th><th></th></tr>';
   days.forEach(function(d){
-   var a=rowData(g[d]||[],ident,d);rs.push(a);
-   h+='<tr><td>'+esc(d)+'</td><td>'+a.b+'</td><td>'+a.q+'</td><td>'+fmt(a.rev)+'</td><td>'+fmt(a.paid)+'</td><td>'+fmt(a.cod)+'</td><td>'+fmt(a.cost)+'</td><td>'+inp(d,'ship',a.ship)+'</td><td>'+inp(d,'ads',a.ads)+'</td><td>'+inp(d,'oth',a.oth)+'</td><td>'+fmt(a.loss)+'</td><td class="'+nc(a.net)+'">'+fmt(a.net)+'</td><td><button class="btn g" style="margin:0;padding:4px 10px" onclick="copyDay(\''+d+'\')">คัดลอก</button></td></tr>';
+   var a=rowData(g[d]||[],ident,d,true);rs.push(a);
+   h+='<tr><td>'+esc(d)+'</td><td>'+a.b+'</td><td>'+a.q+'</td><td>'+fmt(a.rev)+'</td><td>'+fmt(a.paid)+'</td><td>'+fmt(a.cod)+'</td><td>'+fmt(a.cost)+'</td><td>'+inp(d,'ship',a.ship)+'</td><td>'+inp(d,'oth',a.oth)+'</td><td>'+fmt(a.loss)+'</td><td class="'+nc(a.net)+'">'+fmt(a.net)+'</td><td><button class="btn g" style="margin:0;padding:4px 10px" onclick="copyDay(\''+d+'\')">คัดลอก</button></td></tr>';
   });
   var t=addTot(rs);
-  h+='<tr class="tot"><td>รวม</td><td>'+t.b+'</td><td>'+t.q+'</td><td>'+fmt(t.rev)+'</td><td>'+fmt(t.paid)+'</td><td>'+fmt(t.cod)+'</td><td>'+fmt(t.cost)+'</td><td>'+fmt(t.ship)+'</td><td>'+fmt(t.ads)+'</td><td>'+fmt(t.oth)+'</td><td>'+fmt(t.loss)+'</td><td>'+fmt(t.net)+'</td><td></td></tr></table>';
+  h+='<tr class="tot"><td>รวม</td><td>'+t.b+'</td><td>'+t.q+'</td><td>'+fmt(t.rev)+'</td><td>'+fmt(t.paid)+'</td><td>'+fmt(t.cod)+'</td><td>'+fmt(t.cost)+'</td><td>'+fmt(t.ship)+'</td><td>'+fmt(t.oth)+'</td><td>'+fmt(t.loss)+'</td><td>'+fmt(t.net)+'</td><td></td></tr></table>';
   $('dsum').innerHTML=h;
  }
  /* แยกตามรุ่น */
  var pg=byModel(S.orders);
  $('msum').innerHTML=Object.keys(pg).length?tbl(Object.keys(pg).map(function(k){return [k,agg(pg[k])]}),agg(S.orders),'รุ่น'):'<div class="mu">ยังไม่มีข้อมูล</div>';
  /* รายเดือน / ปี */
- var ys={};S.orders.forEach(function(o){ys[o.date.slice(0,4)]=1});Object.keys(S.exp).forEach(function(d){ys[d.slice(0,4)]=1});S.adj.forEach(function(a){ys[a.date.slice(0,4)]=1});
+ var ys={};S.orders.forEach(function(o){ys[o.date.slice(0,4)]=1});Object.keys(S.exp).forEach(function(d){ys[d.slice(0,4)]=1});S.adj.forEach(function(a){ys[a.date.slice(0,4)]=1});Object.keys(S.settings.adsM||{}).forEach(function(m){if(/^\d{4}-\d{2}$/.test(m))ys[m.slice(0,4)]=1});
  var yl=Object.keys(ys).sort().reverse(),ysel=$('yr'),cy=ysel.value;
  ysel.innerHTML=yl.map(function(y){return '<option>'+y+'</option>'}).join('');
+ if(WANTY&&yl.indexOf(WANTY)>=0)cy=WANTY;WANTY='';
  if(yl.length)ysel.value=(cy&&yl.indexOf(cy)>=0)?cy:yl[0];
+ var adm=$('adm');if(adm&&!adm.value){adm.value=today().slice(0,7);adsPick()}
  var ms2={},yo=S.orders.filter(function(o){return o.date.slice(0,4)===ysel.value}),mg=group(yo,function(o){return o.date.slice(0,7)});
  Object.keys(mg).forEach(function(m){ms2[m]=1});
  Object.keys(S.exp).forEach(function(d){if(d.slice(0,4)===ysel.value)ms2[d.slice(0,7)]=1});
  S.adj.forEach(function(a){if(a.date.slice(0,4)===ysel.value)ms2[a.date.slice(0,7)]=1});
+ Object.keys(S.settings.adsM||{}).forEach(function(m){if(/^\d{4}-\d{2}$/.test(m)&&m.slice(0,4)===ysel.value)ms2[m]=1});
  var mk=Object.keys(ms2).sort();
  if(!mk.length)$('ysum').innerHTML='<div class="mu">ยังไม่มีข้อมูล</div>';
  else{
-  var mr=[],h2='<table style="min-width:1330px"><tr><th>เดือน</th><th>บิล</th><th>ชิ้น</th><th>ยอดขาย</th><th>ต้นทุนสินค้า</th><th>ค่าขนส่ง</th><th>ค่าแอด</th><th>อื่นๆ</th><th>ตีกลับ (ชิ้น)</th><th>เสีย (ชิ้น)</th><th>เคลม (ชิ้น)</th><th>บิล COD<br>ที่ตีกลับ</th><th>มูลค่าเสียหาย</th><th>กำไรสุทธิ</th><th>ยอดขาย<br>เทียบเดือนก่อน</th><th>กำไรสุทธิ<br>เทียบเดือนก่อน</th></tr>';
-  var row=function(lab,a,cls,pv){return '<tr'+(cls?' class="'+cls+'"':'')+'><td>'+esc(lab)+'</td><td>'+a.b+'</td><td>'+a.q+'</td><td>'+fmt(a.rev)+'</td><td>'+fmt(a.cost)+'</td><td>'+fmt(a.ship)+'</td><td>'+fmt(a.ads)+'</td><td>'+fmt(a.oth)+'</td><td>'+a.rt+'</td><td>'+a.ds+'</td><td>'+a.cl+'</td>'+crc(a)+'<td>'+fmt(a.loss)+'</td><td class="'+(cls?'':nc(a.net))+'">'+fmt(a.net)+'</td>'+grc(a.rev,pv&&pv.rev,cls)+grc(a.net,pv&&pv.net,cls)+'</tr>'};
+  var mr=[],h2='<table style="min-width:1330px"><tr><th>เดือน</th><th>บิล</th><th>ชิ้น</th><th>ยอดขาย</th><th>ต้นทุนสินค้า</th><th>ค่าขนส่ง</th><th>ค่าแอด<br>(ทั้งเดือน)</th><th>อื่นๆ</th><th>ตีกลับ (ชิ้น)</th><th>เสีย (ชิ้น)</th><th>เคลม (ชิ้น)</th><th>บิล COD<br>ที่ตีกลับ</th><th>มูลค่าเสียหาย</th><th>กำไรสุทธิ</th><th>ยอดขาย<br>เทียบเดือนก่อน</th><th>กำไรสุทธิ<br>เทียบเดือนก่อน</th></tr>';
+  var row=function(lab,a,cls,pv){return '<tr'+(cls?' class="'+cls+'"':'')+'><td>'+esc(lab)+'</td><td>'+a.b+'</td><td>'+a.q+'</td><td>'+fmt(a.rev)+'</td><td>'+fmt(a.cost)+'</td><td>'+fmt(a.ship)+'</td><td>'+(cls?fmt(a.ads):adsInp(lab,a.ads))+'</td><td>'+fmt(a.oth)+'</td><td>'+a.rt+'</td><td>'+a.ds+'</td><td>'+a.cl+'</td>'+crc(a)+'<td>'+fmt(a.loss)+'</td><td class="'+(cls?'':nc(a.net))+'">'+fmt(a.net)+'</td>'+grc(a.rev,pv&&pv.rev,cls)+grc(a.net,pv&&pv.net,cls)+'</tr>'};
   mk.forEach(function(m){var a=rowData(mg[m]||[],ms,m),pk=prevMonth(m);mr.push(a);h2+=row(m,a,'',rowData(S.orders.filter(function(o){return o.date.slice(0,7)===pk}),ms,pk))});
   var yf=function(d){return d.slice(0,4)},py=String(+ysel.value-1);
   h2+=row('รวมทั้งปี '+ysel.value+' (เทียบปี '+py+')',addTot(mr),'tot',rowData(S.orders.filter(function(o){return o.date.slice(0,4)===py}),yf,py))+'</table>';
@@ -957,8 +1012,8 @@ function delAdj(id){
   ask('ลบรายการนี้?'+(a.sd?' (สต็อกจะถูกปรับกลับ)':''),function(){var p=prod(a.pid);if(p&&a.sd)p.stock-=a.sd;S.adj=S.adj.filter(function(x){return x.id!==id});if(a.oid&&!S.adj.some(function(x){return x.oid===a.oid})){var o=S.orders.filter(function(x){return x.id===a.oid})[0];if(o)delete o.ret}save();renderSummary()},'ลบ');
 }
 function copyDay(d){
- var l=S.orders.filter(function(o){return o.date===d}),a=rowData(l,function(x){return x},d),pg=byModel(l);
- var t='สรุปยอด Jumbo Juice '+d+'\nบิล: '+a.b+' | ชิ้น: '+a.q+'\nยอดขายรวม: '+fmt(a.rev)+' ฿\nโอนแล้ว: '+fmt(a.paid)+' ฿\nปลายทาง (COD): '+fmt(a.cod)+' ฿\nต้นทุนสินค้า: '+fmt(a.cost)+' ฿\nค่าขนส่ง: '+fmt(a.ship)+' ฿\nค่ายิงแอด: '+fmt(a.ads)+' ฿\nอื่นๆ (กล่อง เทป สติ๊กเกอร์ ฯลฯ): '+fmt(a.oth)+' ฿\nสินค้าเสียหาย (ตีกลับ/เสีย/เคลม): '+fmt(a.loss)+' ฿\nกำไรสุทธิ: '+fmt(a.net)+' ฿\n';
+ var l=S.orders.filter(function(o){return o.date===d}),a=rowData(l,function(x){return x},d,true),pg=byModel(l);
+ var t='สรุปยอด Jumbo Juice '+d+'\nบิล: '+a.b+' | ชิ้น: '+a.q+'\nยอดขายรวม: '+fmt(a.rev)+' ฿\nโอนแล้ว: '+fmt(a.paid)+' ฿\nปลายทาง (COD): '+fmt(a.cod)+' ฿\nต้นทุนสินค้า: '+fmt(a.cost)+' ฿\nค่าขนส่ง: '+fmt(a.ship)+' ฿\nอื่นๆ (กล่อง เทป สติ๊กเกอร์ ฯลฯ): '+fmt(a.oth)+' ฿\nสินค้าเสียหาย (ตีกลับ/เสีย/เคลม): '+fmt(a.loss)+' ฿\nกำไร (ยังไม่หักค่าแอด ซึ่งคิดเป็นรายเดือน): '+fmt(a.net)+' ฿\n';
  Object.keys(pg).forEach(function(k){var x=agg(pg[k]);t+='- '+k+': '+x.q+' ชิ้น, ขาย '+fmt(x.rev)+' ฿\n'});
    copyText(t);
 }
@@ -989,10 +1044,12 @@ function prevKey(k,m){
  if(m==='q'){var y=+k.slice(0,4),q=+k.slice(6)-1;if(!q){y--;q=4}return y+'-Q'+q}
  var d=new Date(k+'T00:00:00');d.setDate(d.getDate()-7);return wkKey(d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0'));
 }
+/* วันของเดือนที่มีค่าแอด (ถึงวันนี้) ใช้สร้างช่วงในชาร์ตแม้ไม่มีออเดอร์ */
+function adsDates(){var t=today(),r=[],m=S.settings.adsM||{};Object.keys(m).forEach(function(ym){if(!(parseFloat(m[ym])>0)||!/^\d{4}-\d{2}$/.test(ym))return;ymDays(ym).forEach(function(d){if(d<=t||d===ym+'-01')r.push(d)})});return r}
 function renderChart(){
  var m=$('cmode').value,rate=S.settings.rate,ex=S.settings.extra;
  var g=group(S.orders,function(o){return pKey(o,m)});
- Object.keys(S.exp).filter(function(d){var e=S.exp[d];return e.ship||e.ads||e.oth}).concat(S.adj.map(function(a){return a.date})).forEach(function(d){var kk=pKey({date:d},m);if(!g[kk])g[kk]=[]});
+ Object.keys(S.exp).filter(function(d){var e=S.exp[d];return e.ship||e.oth}).concat(S.adj.map(function(a){return a.date})).concat(adsDates()).forEach(function(d){var kk=pKey({date:d},m);if(!g[kk])g[kk]=[]});
  var keys=Object.keys(g).sort();
  if(!keys.length){$('ckpi').innerHTML='<div class="mu">ยังไม่มีข้อมูล</div>';$('csvg').innerHTML='';$('ctbl').innerHTML='';return}
  var rows=keys.map(function(k,i){
@@ -1912,13 +1969,13 @@ function clSnap(kind,snap){
   S[kind]=res;
  }
  if(!CL.got[kind]){CL.got[kind]=true;if(Object.keys(CL.got).length===CL.need)clReady();return}
- if(CL.on){fixProds();renderLow();clRefresh()}
+ if(CL.on){fixProds();if(migAds())clSync();renderLow();clRefresh()}
 }
 function clReady(){
  clearTimeout(CL.slow);
  S.orders=S.orders||[];S.batches=S.batches||[];S.adj=S.adj||[];S.exp=S.exp||{};
  if(!S.products.length)S.products=[mk('Jumbo Juice Pro',690,690,0,0),mk('Jumbo Mini',490,490,0,0)];
- fixProds();CL.on=true;$('clw').style.display='none';clSync();renderLow();autoDates();renderReview();clRefresh(true);
+ fixProds();S.settings=S.settings||{rate:0,extra:0,codFee:30,codFree:2};migAds();CL.on=true;$('clw').style.display='none';clSync();renderLow();autoDates();renderReview();clRefresh(true);
 }
 function clLocal(){
  CL.quit=true;clearTimeout(CL.slow);$('clw').style.display='none';
@@ -1965,7 +2022,7 @@ function impJSON(inp){
  r.onload=function(){
   try{var d=JSON.parse(r.result);if(!Array.isArray(d.products))throw 0;
    ask('แทนที่ข้อมูลปัจจุบันด้วยไฟล์นี้?',function(){
-   S=d;S.orders=S.orders||[];S.batches=S.batches||[];S.settings=Object.assign({rate:0,extra:0,codFee:30,codFree:2},S.settings);S.exp=S.exp||{};S.adj=S.adj||[];fixProds();S.settings.bakAt=Date.now();save();D=[];renderReview();renderHist();renderBak();toast('นำเข้าสำเร็จ')},'แทนที่')}
+   S=d;S.orders=S.orders||[];S.batches=S.batches||[];S.settings=Object.assign({rate:0,extra:0,codFee:30,codFree:2},S.settings);S.exp=S.exp||{};S.adj=S.adj||[];fixProds();migAds();S.settings.bakAt=Date.now();save();D=[];renderReview();renderHist();renderBak();toast('นำเข้าสำเร็จ')},'แทนที่')}
   catch(e){say('ไฟล์ไม่ถูกต้อง')}
   inp.value='';
  };
