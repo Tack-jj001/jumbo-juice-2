@@ -293,6 +293,9 @@ tr.paidhl td{background:#e9f8ee}
   <button class="btn" onclick="expCSV()">ส่งออกออเดอร์ (CSV)</button>
   <label style="margin-top:12px">นำเข้าไฟล์ JSON (แทนที่ข้อมูลปัจจุบัน)</label>
   <input type="file" accept=".json,application/json" onchange="impJSON(this)">
+  <label style="margin-top:12px">นำเข้าแบบเพิ่ม (เพิ่มต่อจากข้อมูลเดิม ไม่ทับ)</label>
+  <input type="file" id="mrgf" accept=".json,application/json" onchange="mergeJSON(this)">
+  <p class="mu">ใช้กับไฟล์ยอดรวมที่เตรียมไว้ เช่น ยอดรอบส่ง ไม่ตัดสต็อก และไม่ไปอยู่ในรายชื่อลูกค้าหรือหน้าใบปะหน้า ถ้านำเข้าผิด กด "ย้อนกลับ" ที่ประวัติการนำเข้าในหน้านำเข้าลูกค้า</p>
   <p class="mu" id="bakinfo"></p>
   <p class="mu" id="stinfo"></p>
   <button class="btn g" onclick="storeTest()">ทดสอบการเก็บข้อมูล</button>
@@ -347,7 +350,7 @@ function byModel(l){
  l.forEach(function(o){
   var its=oItems(o),w=its.map(function(it){var p=prod(it.pid);return ((p?(o.pay==='paid'?p.pt:p.pc):0)||0)*(it.qty||0)}),tw=w.reduce(function(a,b){return a+b},0);
   if(!tw){w=its.map(function(it){return it.qty||0});tw=w.reduce(function(a,b){return a+b},0)}
-  its.forEach(function(it,i){var k=it.pname;(g[k]=g[k]||[]).push({pay:o.pay,amount:tw?o.amount*w[i]/tw:o.amount/its.length,qty:it.qty||0,unitCost:it.unitCost||0})});
+  its.forEach(function(it,i){var k=it.pname;(g[k]=g[k]||[]).push({sum:o.sum,nb:o.nb,pay:o.pay,amount:tw?o.amount*w[i]/tw:o.amount/its.length,qty:it.qty||0,unitCost:it.unitCost||0})});
  });
  return g;
 }
@@ -614,22 +617,23 @@ function doImport(){
 }
 var HOPEN={},HKS={};
 function histList(bid){var os=S.orders.filter(function(o){return o.batch===bid});HKS[bid]=os.map(ck);
- return '<div class="hl">'+(os.length?os.map(function(o,i){return '<div class="crow'+(o.pay==='paid'?' paidhl':'')+'" onclick="openCust(HKS[\''+bid+'\']['+i+'])"><div style="min-width:0"><div class="cn">'+esc(o.name||'-')+(o.ret?'<span class="rtag">ตีกลับ</span>':'')+'</div><div class="mu">'+esc(o.phone||'ไม่มีเบอร์')+' · '+esc(oText(o))+'</div></div><div class="cs"><b>'+fmt(o.amount)+' ฿</b><div class="mu">'+(o.pay==='paid'?'โอนแล้ว':'COD')+'</div></div></div>'}).join(''):'<div class="mu">ไม่มีออเดอร์</div>')+'</div>'}
+ return '<div class="hl">'+(os.length?os.map(function(o,i){return '<div class="crow'+(o.pay==='paid'?' paidhl':'')+'"'+(o.sum?'':' onclick="openCust(HKS[\''+bid+'\']['+i+'])"')+'><div style="min-width:0"><div class="cn">'+esc(o.name||'-')+(o.ret?'<span class="rtag">ตีกลับ</span>':'')+'</div><div class="mu">'+(o.sum?'ยอดรวม '+(+o.nb||1)+' บิล':esc(o.phone||'ไม่มีเบอร์'))+' · '+esc(oText(o))+'</div></div><div class="cs"><b>'+fmt(o.amount)+' ฿</b><div class="mu">'+(o.pay==='paid'?'โอนแล้ว':'COD')+'</div></div></div>'}).join(''):'<div class="mu">ไม่มีออเดอร์</div>')+'</div>'}
 function renderHist(){
  var b=S.batches.slice().reverse();
  $('hist').innerHTML=b.length?b.map(function(x){
   var q=S.orders.filter(function(o){return o.batch===x.id}).reduce(function(a,o){return a+o.qty},0);
   var op=HOPEN[x.id];
-  return '<div class="pick"><div style="flex:1">'+esc(x.date)+' · '+x.count+' บิล · '+q+' ชิ้น<div class="mu">'+new Date(x.time).toLocaleString('th-TH')+'</div></div><button class="btn g" style="margin:0 6px 0 0" onclick="HOPEN[\''+x.id+'\']=!HOPEN[\''+x.id+'\'];renderHist()">'+(op?'ซ่อนรายชื่อ':'ดูรายชื่อ')+'</button><button class="btn r" style="margin:0" onclick="undo(\''+x.id+'\')">ย้อนกลับ</button></div>'+(op?histList(x.id):'');
+  return '<div class="pick"><div style="flex:1">'+(x.merge?'นำเข้ายอดรวม '+esc(x.title||'')+' · ':esc(x.date)+' · ')+x.count+' บิล · '+q+' ชิ้น<div class="mu">'+new Date(x.time).toLocaleString('th-TH')+'</div></div><button class="btn g" style="margin:0 6px 0 0" onclick="HOPEN[\''+x.id+'\']=!HOPEN[\''+x.id+'\'];renderHist()">'+(op?'ซ่อนรายชื่อ':'ดูรายชื่อ')+'</button><button class="btn r" style="margin:0" onclick="undo(\''+x.id+'\')">ย้อนกลับ</button></div>'+(op?histList(x.id):'');
  }).join(''):'<div class="mu">ยังไม่มีประวัติ</div>';
 }
-function undo(bid){ask('ย้อนกลับรอบนี้? จะลบออเดอร์ของรอบนี้และคืนสต็อก'+(S.orders.some(function(o){return o.batch===bid&&o.ret})?' (รวมรายการตีกลับของบิลในรอบนี้)':''),function(){undo2(bid)},'ย้อนกลับ')}
+function undo(bid){var xb=S.batches.filter(function(b){return b.id===bid})[0];if(xb&&xb.merge){ask('ย้อนกลับการนำเข้ายอดรวมนี้?\nจะลบบิลยอดรวมและค่าส่งที่นำเข้ามาด้วยไฟล์นี้ (สต็อกไม่เปลี่ยน)',function(){undo2(bid)},'ย้อนกลับ');return}ask('ย้อนกลับรอบนี้? จะลบออเดอร์ของรอบนี้และคืนสต็อก'+(S.orders.some(function(o){return o.batch===bid&&o.ret})?' (รวมรายการตีกลับของบิลในรอบนี้)':''),function(){undo2(bid)},'ย้อนกลับ')}
 function undo2(bid){
  S.orders.filter(function(o){return o.batch===bid}).forEach(function(o){if(o.ret)unAdjFor(o.id)});
- S.orders.filter(function(o){return o.batch===bid}).forEach(function(o){oItems(o).forEach(function(it){var p=prod(it.pid);if(p)p.stock+=(it.qty||0)})});
+ S.orders.filter(function(o){return o.batch===bid}).forEach(function(o){if(o.sum)return;oItems(o).forEach(function(it){var p=prod(it.pid);if(p)p.stock+=(it.qty||0)})});
+ var xb=S.batches.filter(function(b){return b.id===bid})[0];if(xb&&xb.exp)unMergeExp(xb.exp);
  S.orders=S.orders.filter(function(o){return o.batch!==bid});
  S.batches=S.batches.filter(function(b){return b.id!==bid});
- save();renderHist();
+ save();renderHist();if(xb&&xb.merge)toast('ย้อนกลับการนำเข้ายอดรวมแล้ว');
 }
 
 /* ---------- ลูกค้า ---------- */
@@ -637,7 +641,7 @@ function undo2(bid){
 function ck(o){var p=norm(o.phone||'');return p.length>=9?p:'n:'+String(o.name||'').trim().toLowerCase()}
 function custMap(){
  var M={};
- S.orders.forEach(function(o){var k=ck(o),c=M[k];if(!c)c=M[k]={k:k,os:[],b:0,q:0,sp:0,rt:0,cod:0,last:'',lastRt:''};
+ S.orders.forEach(function(o){if(o.sum)return;var k=ck(o),c=M[k];if(!c)c=M[k]={k:k,os:[],b:0,q:0,sp:0,rt:0,cod:0,last:'',lastRt:''};
   c.os.push(o);c.b++;c.q+=o.qty||0;if(o.pay==='cod')c.cod++;
   if(o.ret){c.rt++;if(o.ret>c.lastRt)c.lastRt=o.ret}else c.sp+=o.amount||0;
   if(o.date>=c.last){c.last=o.date;c.name=o.name;c.phone=o.phone;c.phone2=o.phone2;c.addr=o.addr}});
@@ -763,10 +767,10 @@ function renderProducts(){
 
 /* ---------- Labels ---------- */
 function renderLabels(reset){
- var dates=Array.from(new Set(S.orders.map(function(o){return o.date}))).sort().reverse(),sel=$('ldate'),cur=sel.value;
+ var dates=Array.from(new Set(S.orders.filter(function(o){return !o.sum}).map(function(o){return o.date}))).sort().reverse(),sel=$('ldate'),cur=sel.value;
  sel.innerHTML=dates.map(function(d){return '<option>'+esc(d)+'</option>'}).join('');
  if(dates.length)sel.value=(cur&&dates.indexOf(cur)>=0)?cur:dates[0];
- var list=S.orders.filter(function(o){return o.date===sel.value});
+ var list=S.orders.filter(function(o){return o.date===sel.value&&!o.sum});
  if(reset){SEL={};list.forEach(function(o){SEL[o.id]=true})}
  $('lpick').innerHTML=list.map(function(o){return '<label class="pick'+(o.pay==='paid'?' paidhl':'')+'" style="color:var(--tx);font-size:15px;margin:0"><input type="checkbox" '+(SEL[o.id]?'checked':'')+' onchange="SEL[\''+o.id+'\']=this.checked;renderLabels()"><span>'+esc(o.name)+' · '+esc(oText(o))+' · '+(o.pay==='paid'?'โอนแล้ว':'COD')+'</span></label>'}).join('')||'<div class="mu">ยังไม่มีออเดอร์ในวันนี้</div>';
  var out=$('lout'),mode=$('lcol').value;out.className='lgrid '+mode;
@@ -845,7 +849,7 @@ function labelURL(o){
  var ly=Math.round(top-SEP/2);c.lineWidth=3;c.beginPath();c.moveTo(M,ly);c.lineTo(W-M,ly);c.stroke();
  return (LC[o.id]=cv.toDataURL('image/png'));
 }
-function selOrders(){var d=$('ldate').value;return S.orders.filter(function(o){return o.date===d&&SEL[o.id]})}
+function selOrders(){var d=$('ldate').value;return S.orders.filter(function(o){return o.date===d&&SEL[o.id]&&!o.sum})}
 function printLabels(){
  if(!selOrders().length){say('ยังไม่ได้เลือกบิล');return}
  if(window.claude){say('หน้านี้สั่งพิมพ์ตรงไม่ได้ ให้กด "บันทึกเป็นรูป" แล้วพิมพ์ผ่านแอป Paperang แทน');return}
@@ -873,12 +877,12 @@ function shareImgs(){
  if(navigator.canShare&&navigator.canShare({files:f})){navigator.share({files:f,title:'ใบปะหน้า'}).catch(function(){})}
  else say('เครื่องนี้แชร์ไฟล์จากหน้าเว็บไม่ได้ กดค้างที่รูปแล้วเลือก "บันทึกลงรูปภาพ" แทน');
 }
-function selAll(v){var d=$('ldate').value;S.orders.forEach(function(o){if(o.date===d)SEL[o.id]=v});renderLabels()}
+function selAll(v){var d=$('ldate').value;S.orders.forEach(function(o){if(o.date===d&&!o.sum)SEL[o.id]=v});renderLabels()}
 
 /* ---------- Summary ---------- */
 function agg(l){
- var a={b:l.length,q:0,rev:0,paid:0,cod:0,cost:0};
- l.forEach(function(o){a.q+=o.qty;a.rev+=o.amount;if(o.pay==='paid')a.paid+=o.amount;else a.cod+=o.amount;a.cost+=oCost(o)});
+ var a={b:0,q:0,rev:0,paid:0,cod:0,cost:0};
+ l.forEach(function(o){a.b+=o.sum?(+o.nb||1):1;a.q+=o.qty;a.rev+=o.amount;if(o.pay==='paid')a.paid+=o.amount;else a.cod+=o.amount;a.cost+=oCost(o)});
  a.pf=a.rev-a.cost;return a;
 }
 function group(l,fn){var g={};l.forEach(function(o){var k=fn(o);(g[k]=g[k]||[]).push(o)});return g}
@@ -911,7 +915,7 @@ function rowData(ords,fn,k,noAds){
  var a=agg(ords),x=extra(fn,k,noAds);
  a.ship=x.ship;a.ads=x.ads;a.oth=x.oth;a.loss=x.loss;a.net=a.rev-a.cost-a.ship-a.ads-a.oth-a.loss;
  a.rt=adjCount(fn,k,'return');a.ds=adjCount(fn,k,'damage');a.cl=adjCount(fn,k,'claim');
- a.cb=0;a.cr=0;ords.forEach(function(o){if(o.pay==='cod'){a.cb++;if(o.ret)a.cr++}});return a;
+ a.cb=0;a.cr=0;ords.forEach(function(o){if(o.pay==='cod'&&!o.sum){a.cb++;if(o.ret)a.cr++}});return a;
 }
 function addTot(rs){var t={b:0,q:0,rev:0,paid:0,cod:0,cost:0,ship:0,ads:0,oth:0,loss:0,net:0,rt:0,ds:0,cl:0,cb:0,cr:0};rs.forEach(function(r){for(var k in t)t[k]+=r[k]||0});return t}
 function inp(d,f,v){return '<input type="number" inputmode="decimal" value="'+(v||'')+'" placeholder="0" style="width:84px;padding:6px;text-align:right" onchange="setExp(\''+d+'\',\''+f+'\',this.value)">'}
@@ -2016,6 +2020,69 @@ function expCSV(){
  var rows=S.orders.map(function(o){var c=oCost(o);return [o.date,o.name,o.phone,o.phone2,o.addr,oText(o),o.qty,(o.pay==='paid'?'โอนแล้ว':'COD')+(o.ret?' (ตีกลับ '+o.ret+')':''),o.amount,c,o.amount-c].map(q).join(',')});
  dl('jumbo-juice-orders-'+today()+'.csv','\ufeff'+h.map(q).join(',')+'\n'+rows.join('\n'),'text/csv;charset=utf-8');
 }
+
+/* ---------- นำเข้าแบบเพิ่ม (ไม่ทับข้อมูลเดิม) ----------
+   ไฟล์ {"jjMerge":1,"id":"...","title":"...","model":"ชื่อรุ่น","unitCost":232,
+         "rounds":[{"date":"YYYY-MM-DD","ship":812,"paid":{"qty":7,"amount":4830,"bills":7},"cod":{...}}]}
+   แต่ละรอบกลายเป็นบิลยอดรวม (o.sum) ไม่ตัดสต็อก ไม่อยู่ในรายชื่อลูกค้า/ใบปะหน้า ค่าส่งบวกเข้า S.exp[วัน].ship
+   ย้อนกลับได้จากประวัติการนำเข้า (batch.merge, batch.exp เก็บยอดค่าส่งที่บวกไว้) */
+function mrgNum(v){var n=parseFloat(v);return isFinite(n)&&n>=0?n:NaN}
+function mrgCheck(d){
+ if(!d||d.jjMerge!==1||!Array.isArray(d.rounds)||!d.rounds.length)return 'ไฟล์นี้ไม่ใช่ไฟล์นำเข้าแบบเพิ่ม (ถ้าเป็นไฟล์สำรองข้อมูล ให้ใช้ช่องนำเข้าแบบแทนที่)';
+ if(!d.id||typeof d.id!=='string')return 'ไฟล์ไม่มีรหัสไฟล์';
+ var uc=mrgNum(d.unitCost);if(isNaN(uc))return 'ต้นทุนต่อชิ้นในไฟล์ไม่ถูกต้อง';
+ for(var i=0;i<d.rounds.length;i++){var r=d.rounds[i];
+  if(!r||!/^\d{4}-\d{2}-\d{2}$/.test(r.date||'')||isNaN(Date.parse(r.date)))return 'วันที่ของรอบที่ '+(i+1)+' ไม่ถูกต้อง';
+  if(r.ship!=null&&isNaN(mrgNum(r.ship)))return 'ค่าส่งของวันที่ '+r.date+' ไม่ถูกต้อง';
+  var any=false;
+  for(var j=0;j<2;j++){var k=j?'cod':'paid',x=r[k];if(x==null)continue;
+   var q=mrgNum(x.qty),a=mrgNum(x.amount);
+   if(isNaN(q)||q%1||isNaN(a)||(x.bills!=null&&(isNaN(mrgNum(x.bills))||x.bills%1)))return 'ตัวเลขของวันที่ '+r.date+' ไม่ถูกต้อง';
+   if(q>0)any=true}
+  if(!any&&!(+r.ship>0))return 'วันที่ '+r.date+' ไม่มีตัวเลข'}
+ return '';
+}
+function mrgProd(name){
+ var n=String(name||'').trim().toLowerCase(),P=S.products;
+ return P.filter(function(p){return String(p.name).trim().toLowerCase()===n})[0]||
+  P.filter(function(p){var m=String(p.name).toLowerCase();return n&&(m.indexOf(n)>=0||n.indexOf(m)>=0)})[0]||
+  P.filter(function(p){return /pro/i.test(p.name)})[0]||P[0];
+}
+function mergeJSON(inp){
+ var f=inp.files[0];if(!f)return;
+ var r=new FileReader();
+ r.onload=function(){
+  inp.value='';
+  var d;try{d=JSON.parse(r.result)}catch(e){say('ไฟล์ไม่ถูกต้อง');return}
+  var er=mrgCheck(d);if(er){say(er);return}
+  if(S.batches.some(function(b){return b.src===d.id})){say('ไฟล์นี้นำเข้าไปแล้ว ('+(d.title||d.id)+')\nถ้าต้องการนำเข้าใหม่ ให้กด "ย้อนกลับ" รายการเดิมที่ประวัติการนำเข้าก่อน');return}
+  var p=mrgProd(d.model);if(!p){say('ยังไม่มีสินค้าในแอป เพิ่มสินค้าก่อน');return}
+  var q=0,amt=0,sh=0,cnt={paid:0,cod:0},dd={},old=[];
+  d.rounds.forEach(function(x){dd[x.date]=1;sh+=+x.ship||0;['paid','cod'].forEach(function(k){if(x[k]&&+x[k].qty>0){q+=+x[k].qty;amt+=+x[k].amount;cnt[k]+=+x[k].qty}})});
+  Object.keys(dd).sort().forEach(function(dt){var n=S.orders.filter(function(o){return o.date===dt}).length;if(n)old.push(dt+' มีอยู่แล้ว '+n+' บิล')});
+  var ds=Object.keys(dd).sort();
+  var m='นำเข้า '+(d.title||'ยอดรวม')+'\n'+d.rounds.length+' รอบ ('+ds[0]+(ds.length>1?' ถึง '+ds[ds.length-1]:'')+')\n'+
+   'รุ่น '+p.name+' '+fmt(q)+' ชิ้น (โอน '+fmt(cnt.paid)+', COD '+fmt(cnt.cod)+')\nยอดขาย '+fmt(amt)+' ฿ · ต้นทุน '+fmt(q*(+d.unitCost))+' ฿ · ค่าส่ง '+fmt(sh)+' ฿\n'+
+   'ข้อมูลเดิมไม่ถูกลบ และไม่ตัดสต็อก'+(old.length?'\n\nวันที่มีบิลอยู่แล้ว (ระวังนับซ้ำ):\n'+old.join('\n'):'');
+  ask(m,function(){doMerge(d,p)},'นำเข้า');
+ };
+ r.readAsText(f);
+}
+function doMerge(d,p){
+ var bid=uid(),uc=+d.unitCost,n=0,ex={},nb=0;
+ d.rounds.forEach(function(x){
+  ['paid','cod'].forEach(function(k){var y=x[k];if(!y||!(+y.qty>0))return;var qty=+y.qty,b=(+y.bills>0)?+y.bills:qty;
+   S.orders.push({id:uid(),batch:bid,date:x.date,name:'ยอดรวมรอบส่ง '+(k==='paid'?'โอนแล้ว':'COD'),phone:'',phone2:'',addr:'',pid:p.id,pname:p.name,qty:qty,pay:k,amount:+y.amount,unitCost:uc,items:[{pid:p.id,pname:p.name,qty:qty,unitCost:uc}],sum:true,nb:b});n++;nb+=b});
+  var s=+x.ship||0;if(s>0){var e=S.exp[x.date]=S.exp[x.date]||{};e.ship=Math.round(((+e.ship||0)+s)*100)/100;ex[x.date]=Math.round(((ex[x.date]||0)+s)*100)/100}
+ });
+ var ds=d.rounds.map(function(x){return x.date}).sort();
+ S.batches.push({id:bid,time:Date.now(),date:ds[ds.length-1],count:nb,merge:true,src:d.id,title:d.title||'',exp:ex});
+ save();renderHist();if(window.renderSummary&&$('s-sum')&&$('s-sum').classList.contains('on'))renderSummary();
+ toast('นำเข้ายอดรวม '+n+' บิลยอดรวมแล้ว');
+}
+function unMergeExp(ex){Object.keys(ex||{}).forEach(function(dt){var e=S.exp[dt];if(!e)return;
+ e.ship=Math.round(((+e.ship||0)-(+ex[dt]||0))*100)/100;if(Math.abs(e.ship)<0.005)delete e.ship;
+ if(!Object.keys(e).some(function(f){var x=e[f];return Array.isArray(x)?x.length:+x}))delete S.exp[dt]})}
 function impJSON(inp){
  var f=inp.files[0];if(!f)return;
  var r=new FileReader();
