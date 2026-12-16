@@ -218,6 +218,16 @@ tr.paidhl td{background:#e9f8ee}
 <!-- สรุป -->
 <section class="sec" id="s-sum">
  <div class="card">
+  <h2>ใส่ยอดรอบส่ง (วางข้อความ)</h2>
+  <p class="mu">ใช้กับวันที่ลืมใส่ออเดอร์ เลือกวันที่ แล้ววางสรุปรอบส่งแบบที่จดไว้ได้เลย ระบบอ่านจำนวนกับยอดของโอน COD และค่าส่งให้เอง ไม่ตัดสต็อก และไม่ไปอยู่ในรายชื่อลูกค้าหรือใบปะหน้า</p>
+  <div class="row"><div><label>วันที่</label><input type="date" id="fxd" oninput="fxPrev()" onchange="fxPrev()"></div><div><label>รุ่น</label><select id="fxp" onchange="fxPrev()"></select></div></div>
+  <label>ข้อความสรุปรอบส่ง</label>
+  <textarea id="fxt" style="min-height:150px" oninput="fxPrev()" placeholder="11 x 232  2,552&#10;โอน 5  3,450&#10;COD 6  4,320&#10;ค่าส่ง 377"></textarea>
+  <div id="fxv"></div>
+  <button class="btn" onclick="fxSave()">บันทึกยอดรอบส่ง</button>
+  <div id="fxlast"></div>
+ </div>
+ <div class="card">
   <h2>สรุปรายวัน</h2>
   <p class="mu">กรอกค่าขนส่ง และค่าใช้จ่ายอื่นๆ (เช่น ซื้อกล่อง เทปกาว สติ๊กเกอร์) ของแต่ละวันในช่องสีขาวได้เลย ระบบหักออกจากกำไรให้ ค่ายิงแอดกรอกเป็นยอดรวมรายเดือนครั้งเดียวที่ "สรุปรายเดือน" ด้านล่าง กำไรรายวันจึงยังไม่หักค่าแอด</p>
   <div style="display:flex;gap:6px;margin-bottom:8px"><input type="date" id="expd" style="flex:1"><button class="btn g" style="margin:0" onclick="addExpDay()">+ เพิ่มวันที่ไม่มีออเดอร์</button></div>
@@ -633,7 +643,7 @@ function undo2(bid){
  var xb=S.batches.filter(function(b){return b.id===bid})[0];if(xb&&xb.exp)unMergeExp(xb.exp);
  S.orders=S.orders.filter(function(o){return o.batch!==bid});
  S.batches=S.batches.filter(function(b){return b.id!==bid});
- save();renderHist();if(xb&&xb.merge)toast('ย้อนกลับการนำเข้ายอดรวมแล้ว');
+ save();renderHist();if(xb&&xb.merge){toast('ย้อนกลับการนำเข้ายอดรวมแล้ว');if(CUR==='sum')renderSummary()}
 }
 
 /* ---------- ลูกค้า ---------- */
@@ -954,6 +964,7 @@ function crc(a){if(!a.cb)return '<td class="mu">-</td>';var r=a.cr/a.cb*100;retu
 function renderSummary(){
  var ident=function(d){return d},ms=function(d){return d.slice(0,7)};
  autoDates();
+ fxInit();
  var ps=$('apid'),cp=ps.value;
  ps.innerHTML=S.products.map(function(p){return '<option value="'+p.id+'">'+esc(p.name)+'</option>'}).join('');if(cp)ps.value=cp;
  /* รายวัน */
@@ -2083,6 +2094,103 @@ function doMerge(d,p){
 function unMergeExp(ex){Object.keys(ex||{}).forEach(function(dt){var e=S.exp[dt];if(!e)return;
  e.ship=Math.round(((+e.ship||0)-(+ex[dt]||0))*100)/100;if(Math.abs(e.ship)<0.005)delete e.ship;
  if(!Object.keys(e).some(function(f){var x=e[f];return Array.isArray(x)?x.length:+x}))delete S.exp[dt]})}
+/* ---------- ใส่ยอดรอบส่งแบบวางข้อความ ----------
+   อ่านบรรทัดแบบ "โอน 5 3,450" "COD 6 4,320" "ค่าส่ง 377" "11 x 232 2,552"
+   บรรทัด รวม / กำไรสุทธิ / 11 Set ใช้ตรวจเทียบเท่านั้น ระบบคำนวณเอง
+   บันทึกผ่าน doMerge เป็นบิลยอดรวม (o.sum) ย้อนกลับได้ */
+function fxNums(s){return (s.match(/\d+(?:\.\d+)?/g)||[]).map(Number)}
+function fxParse(txt,p){
+ var r={paid:null,cod:null,ship:null,uc:null,ucSrc:'',cl:null,tot:null,prof:null,sets:null,warn:[],skip:[],conf:{paid:[],cod:[]}};
+ String(txt||'').split(/\r?\n/).forEach(function(raw){
+  var s=raw.replace(/(\d)[,٬](?=\d{3}\b)/g,'$1').replace(/[×✕✖*]/g,'x').toLowerCase().trim();
+  if(!s||!/\d/.test(s))return;
+  var m=s.match(/(\d+)\s*(?:set|เซ็ต|เซต|ชุด|ชิ้น)?\s*x\s*(\d+(?:\.\d+)?)/);
+  if(m&&!/โอน|cod|ปลายทาง|ค่าส่ง|ขนส่ง/.test(s)){var rest=fxNums(s.slice(s.indexOf(m[0])+m[0].length));r.cl={q:+m[1],uc:+m[2],t:rest.length?rest[0]:null};return}
+  var n=fxNums(s);
+  if(/ค่าส่ง|ค่าขนส่ง|ขนส่ง|ship/.test(s)){r.ship=(r.ship||0)+n[n.length-1];return}
+  if(/กำไร|profit/.test(s)){r.prof={v:n[n.length-1],raw:raw.trim()};return}
+  var k=/โอน|paid|transfer/.test(s)?'paid':(/cod|ปลายทาง/.test(s)?'cod':'');
+  if(!k){if(/รวม|total/.test(s)){r.tot={v:n[n.length-1],raw:raw.trim()};return}
+   if(/set|เซ็ต|เซต|ชุด|ชิ้น/.test(s)){r.sets=n[0];return}
+   r.skip.push(raw.trim());return}
+  var b=null,bm=s.match(/(\d+)\s*(?:บ้าน|บิล|คน)/);if(bm){b=+bm[1];s=s.replace(bm[0],' ');n=fxNums(s)}
+  if(r[k]){if(n.length===1&&!b)r.conf[k].push(n[0]);else r.warn.push('มีบรรทัด'+(k==='paid'?'โอน':' COD')+'มากกว่า 1 บรรทัด ใช้บรรทัดแรก: '+raw.trim());return}
+  var price=p?(+(k==='paid'?p.pt:p.pc)||0):0;
+  if(n.length>=2)r[k]={qty:n[0],amount:n[1],bills:b};
+  else if(n.length===1){
+   if(n[0]<100||/set|เซ็ต|เซต|ชุด|ชิ้น/.test(s)){if(!price){r.warn.push('บรรทัด "'+raw.trim()+'" ไม่มียอดเงิน และรุ่นนี้ยังไม่มีราคา');return}
+    r[k]={qty:n[0],amount:n[0]*price,bills:b,guess:'ยอดเงินคิดจากราคา '+fmt(price)+' ฿ ต่อเซ็ต'}}
+   else{var q=price?n[0]/price:NaN;if(!price||q%1){r.warn.push('บรรทัด "'+raw.trim()+'" มีแต่ยอดเงิน ใส่จำนวนเซ็ตด้วย เช่น '+(k==='paid'?'โอน':'COD')+' 5 3,450');return}
+    r[k]={qty:q,amount:n[0],bills:b,guess:'จำนวนเซ็ตคิดจากราคา '+fmt(price)+' ฿ ต่อเซ็ต'}}}
+ });
+ return r;
+}
+function fxCalc(r,p){
+ var q=(r.paid?r.paid.qty:0)+(r.cod?r.cod.qty:0),a=(r.paid?r.paid.amount:0)+(r.cod?r.cod.amount:0);
+ var uc=r.cl?r.cl.uc:(p?+p.cost||0:0),ship=r.ship||0,c={q:q,a:a,uc:uc,ucSrc:r.cl?'จากบรรทัด '+r.cl.q+' x '+fmt(r.cl.uc):'จากหน้าสินค้า',cost:q*uc,ship:ship,net:a-q*uc-ship,w:r.warn.slice(),e:[]};
+ if(!r.paid&&!r.cod)c.e.push('ยังไม่เจอบรรทัดโอนหรือ COD (เช่น โอน 5 3,450)');
+ if(!uc)c.w.push('ยังไม่มีต้นทุนต่อชิ้น ใส่บรรทัดแบบ 11 x 232 หรือใส่ต้นทุนในหน้าสินค้า');
+ ['paid','cod'].forEach(function(k){r.conf[k].forEach(function(v){if(r[k]&&v!==r[k].qty)c.w.push((k==='paid'?'โอน':'COD')+' พิมพ์ไว้ 2 ที่ไม่ตรงกัน ('+fmt(r[k].qty)+' กับ '+fmt(v)+') ใช้ '+fmt(r[k].qty))})});
+ if(r.cl&&r.cl.q!==q&&q)c.w.push('บรรทัดต้นทุนเขียน '+r.cl.q+' เซ็ต แต่โอนรวม COD ได้ '+q+' เซ็ต');
+ if(r.cl&&r.cl.t!=null&&Math.abs(r.cl.t-r.cl.q*r.cl.uc)>0.5)c.w.push('ต้นทุนที่พิมพ์ ('+fmt(r.cl.t)+') ไม่ตรงกับ '+r.cl.q+' x '+fmt(r.cl.uc)+' = '+fmt(r.cl.q*r.cl.uc));
+ if(r.sets!=null&&r.sets!==q&&q)c.w.push('บรรทัดจำนวนเซ็ตเขียน '+r.sets+' แต่โอนรวม COD ได้ '+q);
+ if(r.tot&&Math.abs(r.tot.v-a)>0.5)c.w.push('บรรทัด "'+r.tot.raw+'" ไม่ตรงกับยอดรวมที่คำนวณได้ ('+fmt(a)+') ระบบใช้ '+fmt(a));
+ if(r.prof&&Math.abs(r.prof.v-c.net)>0.5)c.w.push('บรรทัด "'+r.prof.raw+'" ไม่ตรงกับกำไรที่คำนวณได้ ('+fmt(c.net)+') ระบบใช้ '+fmt(c.net));
+ ['paid','cod'].forEach(function(k){if(r[k]&&r[k].guess)c.w.push((k==='paid'?'โอน: ':'COD: ')+r[k].guess)});
+ if(r.skip.length)c.w.push('บรรทัดที่ไม่ได้ใช้: '+r.skip.join(' / '));
+ return c;
+}
+function fxInit(){
+ var s=$('fxp');if(!s)return;var cp=s.value;
+ s.innerHTML=S.products.map(function(p){return '<option value="'+p.id+'">'+esc(p.name)+'</option>'}).join('');
+ if(cp&&prod(cp))s.value=cp;else{var d=mrgProd('');if(d)s.value=d.id}
+ fxPrev();fxLast();
+}
+function fxPrev(){
+ var v=$('fxv');if(!v)return;var t=$('fxt').value;
+ if(!t.trim()){v.innerHTML='';return}
+ var p=prod($('fxp').value),r=fxParse(t,p),c=fxCalc(r,p),d=$('fxd').value,h='';
+ var row=function(l,x,cl){return '<tr><td>'+l+'</td><td style="text-align:right"'+(cl?' class="'+cl+'"':'')+'>'+x+'</td></tr>'};
+ h+='<div class="adsbox" style="margin:8px 0"><label>ระบบอ่านได้แบบนี้</label><table style="width:100%">';
+ if(r.paid)h+=row('โอน '+fmt(r.paid.qty)+' เซ็ต'+(r.paid.bills?' ('+r.paid.bills+' บิล)':''),fmt(r.paid.amount)+' ฿');
+ if(r.cod)h+=row('COD '+fmt(r.cod.qty)+' เซ็ต'+(r.cod.bills?' ('+r.cod.bills+' บิล)':''),fmt(r.cod.amount)+' ฿');
+ h+=row('ยอดขายรวม '+fmt(c.q)+' เซ็ต',fmt(c.a)+' ฿');
+ h+=row('ต้นทุน '+fmt(c.q)+' x '+fmt(c.uc)+' <span class="mu">('+c.ucSrc+')</span>',fmt(c.cost)+' ฿');
+ h+=row('ค่าส่ง',fmt(c.ship)+' ฿');
+ h+=row('<b>กำไรก่อนหักค่าแอด</b>','<b>'+fmt(c.net)+' ฿</b>',c.net>=0?'ok':'');
+ h+='</table>';
+ if(!d)c.e.unshift('ยังไม่ได้เลือกวันที่');
+ else{var n=S.orders.filter(function(o){return o.date===d}).length;if(n)c.w.unshift('วันที่ '+d+' มีบิลอยู่แล้ว '+n+' บิล ระวังนับซ้ำ')}
+ c.e.forEach(function(x){h+='<div class="warn">'+esc(x)+'</div>'});
+ c.w.forEach(function(x){h+='<div class="warn">'+esc(x)+'</div>'});
+ if(!c.e.length&&!c.w.length)h+='<div class="mu ok">ตัวเลขตรงกันทุกบรรทัด</div>';
+ v.innerHTML=h+'</div>';
+}
+function fxSave(){
+ var t=$('fxt').value,d=$('fxd').value,p=prod($('fxp').value);
+ if(!p){say('ยังไม่มีสินค้าในแอป เพิ่มสินค้าก่อน');return}
+ if(!d||!/^\d{4}-\d{2}-\d{2}$/.test(d)){say('เลือกวันที่ก่อน');return}
+ if(!t.trim()){say('วางข้อความสรุปรอบส่งก่อน');return}
+ var r=fxParse(t,p),c=fxCalc(r,p);
+ if(c.e.length){say(c.e.join('\n'));return}
+ var rd={date:d,ship:c.ship};
+ ['paid','cod'].forEach(function(k){if(r[k]){rd[k]={qty:r[k].qty,amount:r[k].amount};if(r[k].bills)rd[k].bills=r[k].bills}});
+ var dd={jjMerge:1,id:'paste-'+d+'-'+uid(),title:'ยอดรอบส่ง '+d+' (วางข้อความ)',model:p.name,unitCost:c.uc,rounds:[rd]};
+ var er=mrgCheck(dd);if(er){say(er);return}
+ var n=S.orders.filter(function(o){return o.date===d}).length;
+ var m='บันทึกยอดรอบส่งวันที่ '+d+'\nรุ่น '+p.name+' '+fmt(c.q)+' เซ็ต'+(r.paid?' (โอน '+fmt(r.paid.qty):' (')+(r.paid&&r.cod?', ':'')+(r.cod?'COD '+fmt(r.cod.qty):'')+')\n'+
+  'ยอดขาย '+fmt(c.a)+' ฿ · ต้นทุน '+fmt(c.cost)+' ฿ · ค่าส่ง '+fmt(c.ship)+' ฿\nกำไรก่อนหักค่าแอด '+fmt(c.net)+' ฿\nไม่ตัดสต็อก ข้อมูลเดิมไม่ถูกลบ'+
+  (n?'\n\nวันที่นี้มีบิลอยู่แล้ว '+n+' บิล (ระวังนับซ้ำ)':'')+(c.w.length?'\n\nข้อสังเกต:\n'+c.w.join('\n'):'');
+ ask(m,function(){doMerge(dd,p);$('fxt').value='';fxPrev();fxLast();toast('บันทึกยอดรอบส่งวันที่ '+d+' แล้ว')},'บันทึก');
+}
+function fxLast(){
+ var e=$('fxlast');if(!e)return;
+ var L=S.batches.filter(function(b){return b.merge&&/^paste-/.test(b.src||'')}).sort(function(a,b){return b.time-a.time}).slice(0,5);
+ if(!L.length){e.innerHTML='';return}
+ e.innerHTML='<label style="margin-top:10px">ที่ใส่ไว้ล่าสุด</label>'+L.map(function(b){
+  var os=S.orders.filter(function(o){return o.batch===b.id}),q=0,a=0;os.forEach(function(o){q+=+o.qty||0;a+=+o.amount||0});
+  return '<div style="display:flex;align-items:center;gap:8px;margin:4px 0"><span style="flex:1">'+esc(b.date)+' · '+fmt(q)+' เซ็ต · '+fmt(a)+' ฿</span><button class="btn g" style="margin:0" onclick="undo(\''+b.id+'\')">ย้อนกลับ</button></div>'}).join('');
+}
 function impJSON(inp){
  var f=inp.files[0];if(!f)return;
  var r=new FileReader();
