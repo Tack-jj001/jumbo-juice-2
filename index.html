@@ -2150,8 +2150,8 @@ function fxPrev(){
  var v=$('fxv');if(!v)return;var t=$('fxt').value;
  if(!t.trim()){v.innerHTML='';return}
  var p=prod($('fxp').value),r=fxParse(t,p),c=fxCalc(r,p),d=$('fxd').value,h='';
- var row=function(l,x,cl){return '<tr><td>'+l+'</td><td style="text-align:right"'+(cl?' class="'+cl+'"':'')+'>'+x+'</td></tr>'};
- h+='<div class="adsbox" style="margin:8px 0"><label>ระบบอ่านได้แบบนี้</label><table style="width:100%">';
+ var row=function(l,x,cl){return '<tr><td style="white-space:normal">'+l+'</td><td style="text-align:right"'+(cl?' class="'+cl+'"':'')+'>'+x+'</td></tr>'};
+ h+='<div class="adsbox" style="margin:8px 0"><label>ระบบอ่านได้แบบนี้</label><table style="width:100%;min-width:0">';
  if(r.paid)h+=row('โอน '+fmt(r.paid.qty)+' เซ็ต'+(r.paid.bills?' ('+r.paid.bills+' บิล)':''),fmt(r.paid.amount)+' ฿');
  if(r.cod)h+=row('COD '+fmt(r.cod.qty)+' เซ็ต'+(r.cod.bills?' ('+r.cod.bills+' บิล)':''),fmt(r.cod.amount)+' ฿');
  h+=row('ยอดขายรวม '+fmt(c.q)+' เซ็ต',fmt(c.a)+' ฿');
