@@ -99,6 +99,16 @@ tr.paidhl td{background:#e9f8ee}
 .orow{padding:10px 4px;border-bottom:1px solid var(--bd)}.orow.paidhl{border-radius:8px;padding-left:8px;padding-right:8px}
 .orow .ot{display:flex;gap:8px;align-items:baseline;flex-wrap:wrap}.orow .oam{margin-left:auto;font-weight:700;font-size:16px;white-space:nowrap}
 .orow .oact{display:flex;gap:6px;flex-wrap:wrap;margin-top:6px}.orow .oact .btn{margin:0;padding:6px 12px;font-size:14px}
+.codhl{background:#e3f1fc!important;border-radius:8px;padding-left:8px!important;padding-right:8px!important;box-shadow:inset 3px 0 0 #8cc4ee}
+.crow.codhl:active{background:#d2e8f9!important}
+.ctag{display:inline-block;background:#cfe6fa;color:#1d5f94;border-radius:999px;padding:1px 8px;font-size:12px;font-weight:700;margin-left:4px}
+.wtag{display:inline-block;background:#ffe9c7;color:#8a5200;border-radius:999px;padding:1px 8px;font-size:12px;font-weight:700;margin-left:4px}
+.kpi.codk{background:#e3f1fc;border-color:#a9d2f1}
+.cr{padding:10px 4px;border-bottom:1px solid var(--bd)}.cr .ot{display:flex;flex-wrap:wrap;gap:6px;align-items:baseline}.cr .oam{margin-left:auto;font-weight:700;white-space:nowrap}.cr .cn{cursor:pointer;text-decoration:underline;text-decoration-color:#8cc4ee}
+.cr select{margin-top:4px;font-size:15px;padding:8px}.cr .oact .btn{margin:6px 0 0}
+.codg{margin:12px 0 4px;padding-top:8px;border-top:1px dashed var(--bd)}.codg:first-child{border-top:0;margin-top:0}
+.codrevc{border:2px solid #8cc4ee}
+@media print{.codhl{background:#fff!important;box-shadow:none}}
 .etag{display:inline-block;background:#fff1bd;color:#7a5a00;border-radius:999px;padding:1px 8px;font-size:12px;font-weight:700;margin-left:4px}
 .edsum{background:#f6f7fa;border-radius:10px;padding:8px 10px;margin-top:10px;font-size:14px;white-space:pre-line}
 .hed{margin:0 0 0 6px!important;padding:6px 10px!important}.hed .ic{margin:0}
@@ -136,6 +146,7 @@ tr.paidhl td{background:#e9f8ee}
   <button data-t="cht">ชาร์ต/ภาษี</button>
   <button data-t="off"><i data-ic="office"></i>ออฟฟิศ AI</button>
   <button data-t="cus">รายชื่อลูกค้า</button>
+  <button data-t="cod">COD ที่โอนแล้ว</button>
   <button data-t="bak">สำรอง/ส่งออก</button>
  </nav>
 </header>
@@ -177,6 +188,29 @@ tr.paidhl td{background:#e9f8ee}
   <div id="clist" style="margin-top:8px"></div>
  </div>
  <div id="cdet"></div>
+</section>
+
+<section class="sec" id="s-cod">
+ <div class="card">
+  <h2><i data-ic="cash"></i>COD ที่โอนแล้ว</h2>
+  <p class="mu" style="margin-top:0">อัปไฟล์ยอดโอนเงิน COD ที่ขนส่งส่งมา (Excel .xlsx หรือ .csv) แอปจะจับชื่อผู้รับกับบิล COD ในรายชื่อลูกค้า ตรวจแล้วกดบันทึก บิลที่โอนแล้วจะขึ้นแถบสีฟ้า</p>
+  <label for="codfile" class="btn" style="display:inline-flex;align-items:center;gap:6px"><i data-ic="upload"></i>เลือกไฟล์ยอดโอนจากขนส่ง</label>
+  <input type="file" id="codfile" accept=".xlsx,.csv,application/vnd.openxmlformats-officedocument.spreadsheetml.sheet,text/csv" onchange="codPick(this)" style="display:none">
+  <div id="codk" class="row" style="margin-top:10px"></div>
+  <label>นับบิลที่รอเงินโอน ตั้งแต่วันที่ส่ง</label>
+  <input type="date" id="codfr" onchange="codSetFrom(this.value)">
+ </div>
+ <div id="codrevw"></div>
+ <div class="card" id="codw"></div>
+ <div class="card">
+  <h2>บิลที่โอนแล้ว</h2>
+  <input id="codq" type="search" placeholder="ค้นหาชื่อ เบอร์ หรือเลขพัสดุ" oninput="COQ=this.value;renderCod()">
+  <div id="codp" style="margin-top:8px"></div>
+ </div>
+ <div class="card">
+  <h2>ไฟล์ที่อัปแล้ว</h2>
+  <div id="codf"></div>
+ </div>
 </section>
 
 <!-- สินค้า -->
@@ -350,6 +384,8 @@ var ICN={
  mute:'<path d="M11 5 6.5 9H3v6h3.5L11 19z"/><path d="m15.5 9.5 5 5M20.5 9.5l-5 5"/>',
  alert:'<path d="M12 3.5 2.5 20h19z"/><path d="M12 10v4.5M12 17.2v.3"/>',
  disk:'<path d="M5 3.5h11l3.5 3.5v13.5H5z"/><path d="M8 3.5v5h7v-5M8 20.5v-6h8.5v6"/>',
+ cash:'<rect x="2.5" y="6" width="19" height="12" rx="2"/><circle cx="12" cy="12" r="2.6"/><path d="M6 9.5v5M18 9.5v5"/>',
+ upload:'<path d="M12 15.5V4M7.5 8.5 12 4l4.5 4.5"/><path d="M4 14.5V19a1.5 1.5 0 0 0 1.5 1.5h13A1.5 1.5 0 0 0 20 19v-4.5"/>',
  pen:'<path d="M4 20h4.2L19.6 8.6a2.1 2.1 0 0 0 0-3l-1.2-1.2a2.1 2.1 0 0 0-3 0L4 15.8z"/><path d="m13.8 6 4.2 4.2M4 20l4.2-.1"/>',
  phone:'<path d="M5.5 3.5h3.3l1.7 4.6-2.2 1.5a11 11 0 0 0 6.1 6.1l1.5-2.2 4.6 1.7v3.3a2 2 0 0 1-2 2A16.5 16.5 0 0 1 3.5 5.5a2 2 0 0 1 2-2z"/>'
 };
@@ -388,7 +424,7 @@ function renderLow(){
 function load(){
  try{S=JSON.parse(localStorage.getItem(KEY))}catch(e){S=null}
  if(!S||!Array.isArray(S.products)){S={products:[mk('Jumbo Juice Pro',690,690,0,0),mk('Jumbo Mini',490,490,0,0)],orders:[],batches:[]}}
- S.orders=S.orders||[];S.batches=S.batches||[];S.settings=Object.assign({rate:0,extra:0,codFee:30,codFree:2},S.settings);S.exp=S.exp||{};S.adj=S.adj||[];fixProds();
+ S.orders=S.orders||[];S.batches=S.batches||[];S.settings=Object.assign({rate:0,extra:0,codFee:30,codFree:2},S.settings);S.exp=S.exp||{};S.adj=S.adj||[];S.codf=S.codf||[];fixProds();
  if(migAds()){try{localStorage.setItem(KEY,JSON.stringify(S))}catch(e){}}
 }
 /* ค่ายิงแอดเก็บเป็นยอดรวมรายเดือนใน S.settings.adsM {'YYYY-MM': บาท}
@@ -417,7 +453,7 @@ function showTab(t){
  if(window.autoDates)autoDates();
  document.querySelectorAll('.sec').forEach(function(s){s.classList.toggle('on',s.id==='s-'+t)});
  document.querySelectorAll('#nav button').forEach(function(b){b.classList.toggle('on',b.dataset.t===t)});
- if(t==='off')officeStart();else{officeStop();musicStop()}if(t==='lbl')renderLabels(true);if(t==='sum')renderSummary();if(t==='cht'){$('trate').value=S.settings.rate;$('textra').value=S.settings.extra;renderChart()}if(t==='prd')renderProducts();if(t==='imp')renderHist();if(t==='cus')renderCust();renderBak();
+ if(t==='off')officeStart();else{officeStop();musicStop()}if(t==='lbl')renderLabels(true);if(t==='sum')renderSummary();if(t==='cht'){$('trate').value=S.settings.rate;$('textra').value=S.settings.extra;renderChart()}if(t==='prd')renderProducts();if(t==='imp')renderHist();if(t==='cus')renderCust();if(t==='cod')renderCod();renderBak();
  window.scrollTo(0,0);
 }
 document.getElementById('nav').addEventListener('click',function(e){var b=e.target.closest&&e.target.closest('button');if(b&&b.dataset.t){if(b.dataset.t==='cus')CSEL=null;showTab(b.dataset.t)}});
@@ -702,7 +738,7 @@ function doImport(){
 }
 var HOPEN={},HKS={};
 function histList(bid){var os=S.orders.filter(function(o){return o.batch===bid});HKS[bid]=os.map(ck);
- return '<div class="hl">'+(os.length?os.map(function(o,i){return '<div class="crow'+(o.pay==='paid'?' paidhl':'')+'"'+(o.sum?'':' onclick="openCust(HKS[\''+bid+'\']['+i+'])"')+'><div style="min-width:0"><div class="cn">'+esc(o.name||'-')+(o.ret?'<span class="rtag">ตีกลับ</span>':'')+(o.edAt?'<span class="etag">แก้ไขแล้ว</span>':'')+'</div><div class="mu">'+(o.sum?'ยอดรวม '+(+o.nb||1)+' บิล':esc(o.phone||'ไม่มีเบอร์'))+' · '+esc(oText(o))+'</div></div><div class="cs"><b>'+fmt(o.amount)+' ฿</b><div class="mu">'+(o.pay==='paid'?'โอนแล้ว':'COD')+'</div></div>'+(o.sum?'':'<button class="btn g hed" aria-label="แก้ไขบิล" title="แก้ไขบิล" onclick="event.stopPropagation();edOpen(\''+o.id+'\')">'+ic('pen')+'</button>')+'</div>'}).join(''):'<div class="mu">ไม่มีออเดอร์</div>')+'</div>'}
+ return '<div class="hl">'+(os.length?os.map(function(o,i){return '<div class="crow'+(o.pay==='paid'?' paidhl':(o.codp&&!o.ret?' codhl':''))+'"'+(o.sum?'':' onclick="openCust(HKS[\''+bid+'\']['+i+'])"')+'><div style="min-width:0"><div class="cn">'+esc(o.name||'-')+(o.ret?'<span class="rtag">ตีกลับ</span>':'')+(o.edAt?'<span class="etag">แก้ไขแล้ว</span>':'')+'</div><div class="mu">'+(o.sum?'ยอดรวม '+(+o.nb||1)+' บิล':esc(o.phone||'ไม่มีเบอร์'))+' · '+esc(oText(o))+'</div></div><div class="cs"><b>'+fmt(o.amount)+' ฿</b><div class="mu">'+(o.pay==='paid'?'โอนแล้ว':'COD')+'</div></div>'+(o.sum?'':'<button class="btn g hed" aria-label="แก้ไขบิล" title="แก้ไขบิล" onclick="event.stopPropagation();edOpen(\''+o.id+'\')">'+ic('pen')+'</button>')+'</div>'}).join(''):'<div class="mu">ไม่มีออเดอร์</div>')+'</div>'}
 function renderHist(){
  var b=S.batches.slice().reverse();
  $('hist').innerHTML=b.length?b.map(function(x){
@@ -727,14 +763,14 @@ function ck(o){var p=norm(o.phone||'');return p.length>=9?p:'n:'+String(o.name||
 function custMap(){
  var M={};
  S.orders.forEach(function(o){if(o.sum)return;var k=ck(o),c=M[k];if(!c)c=M[k]={k:k,os:[],b:0,q:0,sp:0,rt:0,cod:0,last:'',lastRt:''};
-  c.os.push(o);c.b++;c.q+=o.qty||0;if(o.pay==='cod')c.cod++;
+  c.os.push(o);c.b++;c.q+=o.qty||0;if(o.pay==='cod'){c.cod++;if(!o.ret){if(o.codp)c.cp=(c.cp||0)+1;else c.cw=(c.cw||0)+1}}
   if(o.ret){c.rt++;if(o.ret>c.lastRt)c.lastRt=o.ret}else c.sp+=o.amount||0;
   if(o.date>=c.last){c.last=o.date;c.name=o.name;c.phone=o.phone;c.phone2=o.phone2;c.addr=o.addr}});
  return M;
 }
 var CSEL=null,CLIM=150,CKS=[];
 function openCust(k){CSEL=k;showTab('cus')}
-function custRow(c,i){return '<div class="crow" onclick="CSEL=CKS['+i+'];renderCust();window.scrollTo(0,0)"><div style="min-width:0"><div class="cn">'+esc(c.name||'-')+(c.rt?'<span class="rtag">ตีกลับ '+c.rt+'</span>':'')+(c.b>1?'<span class="otag">สั่ง '+c.b+' ครั้ง</span>':'')+'</div><div class="mu">'+esc(c.phone||'ไม่มีเบอร์')+' · ล่าสุด '+esc(c.last)+'</div></div><div class="cs"><b>'+fmt(c.sp)+' ฿</b><div class="mu">'+c.q+' ชิ้น</div></div></div>'}
+function custRow(c,i){var cb=c.cp&&!c.cw;return '<div class="crow'+(cb?' codhl':'')+'" onclick="CSEL=CKS['+i+'];renderCust();window.scrollTo(0,0)"><div style="min-width:0"><div class="cn">'+esc(c.name||'-')+(c.rt?'<span class="rtag">ตีกลับ '+c.rt+'</span>':'')+(cb?'<span class="ctag">COD โอนแล้ว</span>':'')+(c.b>1?'<span class="otag">สั่ง '+c.b+' ครั้ง</span>':'')+'</div><div class="mu">'+esc(c.phone||'ไม่มีเบอร์')+' · ล่าสุด '+esc(c.last)+'</div></div><div class="cs"><b>'+fmt(c.sp)+' ฿</b><div class="mu">'+c.q+' ชิ้น</div></div></div>'}
 function renderCust(){
  var M=custMap(),L=Object.keys(M).map(function(k){return M[k]});
  if(CSEL&&!M[CSEL])CSEL=null;
@@ -760,9 +796,9 @@ function custDetail(c){
  '<div class="row" style="margin-top:10px"><div class="kpi"><span class="mu">สั่งทั้งหมด</span><b>'+c.b+' บิล · '+c.q+' ชิ้น</b></div><div class="kpi"><span class="mu">ยอดซื้อ (ไม่รวมตีกลับ)</span><b>'+fmt(c.sp)+' ฿</b></div><div class="kpi"><span class="mu">ตีกลับ</span><b>'+c.rt+' จาก '+c.cod+' บิล COD</b></div></div>'+
  '<button class="btn g" onclick="custCopy()">'+ic('clip')+'คัดลอกชื่อ เบอร์ ที่อยู่</button></div>';
  h+='<div class="card"><h2>ประวัติการสั่ง</h2>'+os.map(function(o){
-  var st=o.ret?'<span class="rtag" style="margin:0">ตีกลับ '+esc(o.ret)+'</span>':'<span class="mu">'+(o.pay==='paid'?'โอนแล้ว':'COD')+'</span>';
-  var bt='<button class="btn g" onclick="edOpen(\''+o.id+'\')">'+ic('pen')+'แก้ไขบิล</button>'+(o.ret?'<button class="btn g" onclick="unretOrder(\''+o.id+'\')">ยกเลิกตีกลับ</button>':(o.pay==='cod'?'<button class="btn r" onclick="retOrder(\''+o.id+'\')">ตีกลับ</button>':''));
-  return '<div class="orow'+(o.pay==='paid'?' paidhl':'')+'"><div class="ot"><b>'+esc(o.date)+'</b>'+st+(o.edAt?'<span class="etag">แก้ไขแล้ว</span>':'')+'<span class="oam">'+fmt(o.amount)+' ฿</span></div><div>'+esc(oText(o))+'</div><div class="oact">'+bt+'</div></div>'}).join('')+
+  var st=o.ret?'<span class="rtag" style="margin:0">ตีกลับ '+esc(o.ret)+'</span>':(o.codp&&o.pay==='cod'?'<span class="ctag" style="margin:0">COD โอนแล้ว '+esc(o.codp.d)+'</span>':'<span class="mu">'+(o.pay==='paid'?'โอนแล้ว':'COD')+'</span>');
+  var bt='<button class="btn g" onclick="edOpen(\''+o.id+'\')">'+ic('pen')+'แก้ไขบิล</button>'+(o.ret?'<button class="btn g" onclick="unretOrder(\''+o.id+'\')">ยกเลิกตีกลับ</button>':(o.pay==='cod'?(o.codp?'<button class="btn g" onclick="codUnmark(\''+o.id+'\')">ยกเลิก COD โอนแล้ว</button>':'<button class="btn g" onclick="codMark(\''+o.id+'\')">'+ic('check')+'COD โอนแล้ว</button><button class="btn r" onclick="retOrder(\''+o.id+'\')">ตีกลับ</button>'):''));
+  return '<div class="orow'+(o.pay==='paid'?' paidhl':(o.codp&&!o.ret?' codhl':''))+'"><div class="ot"><b>'+esc(o.date)+'</b>'+st+(o.edAt?'<span class="etag">แก้ไขแล้ว</span>':'')+'<span class="oam">'+fmt(o.amount)+' ฿</span></div><div>'+esc(oText(o))+'</div><div class="oact">'+bt+'</div></div>'}).join('')+
  
  '<p class="mu">กด "แก้ไขบิล" เพื่อแก้ราคา จำนวน รุ่น หรือโอน/COD ของบิลนั้น สต๊อกและสรุปยอดจะปรับตามให้เอง</p><p class="mu">กด "ตีกลับ" เมื่อพัสดุ COD ถูกส่งคืน แอปจะคืนสต๊อก และหักกำไรของบิลนั้นออกเป็นมูลค่าเสียหายในวันที่กด (ดูได้ในสรุปยอด)</p></div>';
  return h;
@@ -771,7 +807,7 @@ function custDetail(c){
 function itemShares(o){var its=oItems(o),w=its.map(function(it){var p=prod(it.pid);return ((p?(o.pay==='paid'?p.pt:p.pc):0)||0)*(it.qty||0)}),tw=w.reduce(function(a,b){return a+b},0);
  if(!tw){w=its.map(function(it){return it.qty||0});tw=w.reduce(function(a,b){return a+b},0)||1}
  return its.map(function(it,i){return o.amount*w[i]/tw})}
-function retOrder(id){var o=S.orders.filter(function(x){return x.id===id})[0];if(!o||o.ret)return;
+function retOrder(id){var o=S.orders.filter(function(x){return x.id===id})[0];if(!o||o.ret)return;if(o.codp){say('บิลนี้บันทึกว่าขนส่งโอนเงินแล้ว ถ้าพัสดุถูกตีกลับจริง ให้กด "ยกเลิก COD โอนแล้ว" ก่อน','alert','icer');return}
  var its=oItems(o),sh=itemShares(o),loss=its.reduce(function(a,it,i){return a+Math.max(0,sh[i]-(it.unitCost||0)*(it.qty||0))},0),d=today();
  ask('บันทึกบิลของ '+o.name+' (สั่ง '+o.date+') เป็นตีกลับ?\nคืนสต๊อก '+o.qty+' ชิ้น ('+oText(o)+')\nหักกำไรของบิลนี้ '+fmt(loss)+' ฿ เป็นมูลค่าเสียหายของวันที่ '+d,function(){
   its.forEach(function(it,i){var p=prod(it.pid),q=it.qty||0;if(p)p.stock+=q;
@@ -780,6 +816,225 @@ function retOrder(id){var o=S.orders.filter(function(x){return x.id===id})[0];if
 function unAdjFor(oid){S.adj.filter(function(a){return a.oid===oid}).forEach(function(a){var p=prod(a.pid);if(p&&a.sd)p.stock-=a.sd});S.adj=S.adj.filter(function(a){return a.oid!==oid})}
 function unretOrder(id){var o=S.orders.filter(function(x){return x.id===id})[0];if(!o||!o.ret)return;
  ask('ยกเลิกการตีกลับของบิลนี้? สต๊อกที่คืนไว้ '+o.qty+' ชิ้น และมูลค่าเสียหายของบิลนี้จะถูกเอาออก',function(){unAdjFor(o.id);delete o.ret;save();renderCust()},'ยกเลิกตีกลับ')}
+
+
+/* ---------- COD ที่โอนแล้ว ----------
+   อัปไฟล์ยอดโอนเงิน COD จากขนส่ง (.xlsx / .csv) -> จับชื่อผู้รับกับบิล COD ที่ยังรอเงิน -> ตรวจ แล้วบันทึก
+   บิลที่โอนแล้ว: o.codp={d:วันที่ขนส่งโอน,f:รหัสไฟล์ หรือ 'manual',trk,amt,at}
+   ไฟล์ที่อัปแล้ว: S.codf=[{id,time,src,remit,stm,period,total,rows:[{trk,name,amt,pick,oid}]}] */
+var CODX=null,COQ='';
+function u16(b,i){return b[i]|b[i+1]<<8}
+function u32(b,i){return (b[i]|b[i+1]<<8|b[i+2]<<16|b[i+3]<<24)>>>0}
+function zipEntries(b){var e=-1,i,lim=Math.max(0,b.length-66000);
+ for(i=b.length-22;i>=lim;i--)if(u32(b,i)===0x06054b50){e=i;break}
+ if(e<0)throw new Error('notzip');
+ var n=u16(b,e+10),p=u32(b,e+16),out={},td=new TextDecoder();
+ for(var k=0;k<n;k++){if(u32(b,p)!==0x02014b50)break;
+  var nl=u16(b,p+28),xl=u16(b,p+30),cl=u16(b,p+32);
+  out[td.decode(b.subarray(p+46,p+46+nl))]={m:u16(b,p+10),cs:u32(b,p+20),lo:u32(b,p+42)};p+=46+nl+xl+cl}
+ return out}
+function zipText(b,en){if(!en)return Promise.resolve('');
+ var lo=en.lo,st=lo+30+u16(b,lo+26)+u16(b,lo+28),d=b.slice(st,st+en.cs);
+ if(en.m===0)return Promise.resolve(new TextDecoder().decode(d));
+ if(en.m!==8)return Promise.reject(new Error('method'));
+ if(typeof DecompressionStream==='undefined')return Promise.reject(new Error('nods'));
+ return new Response(new Blob([d]).stream().pipeThrough(new DecompressionStream('deflate-raw'))).text()}
+function xmlDoc(t){return new DOMParser().parseFromString(t,'application/xml')}
+function xTags(el,n){return Array.prototype.slice.call(el.getElementsByTagName(n))}
+function colNo(r){var s=(String(r).match(/^[A-Z]+/)||[''])[0],n=0;for(var i=0;i<s.length;i++)n=n*26+s.charCodeAt(i)-64;return n-1}
+/* อ่านทุกชีตของไฟล์ .xlsx เป็นตาราง [[ค่าในช่อง]] ตามลำดับชีตในไฟล์ */
+function xlsxSheets(buf){
+ var b=new Uint8Array(buf),E=zipEntries(b);
+ return Promise.all([zipText(b,E['xl/sharedStrings.xml']),zipText(b,E['xl/workbook.xml']),zipText(b,E['xl/_rels/workbook.xml.rels'])]).then(function(r){
+  var ss=r[0]?xTags(xmlDoc(r[0]),'si').map(function(si){return xTags(si,'t').filter(function(t){return !t.parentNode||t.parentNode.nodeName!=='rPh'}).map(function(t){return t.textContent}).join('')}):[];
+  var order=[];
+  if(r[1]&&r[2]){var rel={};xTags(xmlDoc(r[2]),'Relationship').forEach(function(x){rel[x.getAttribute('Id')]=x.getAttribute('Target')});
+   xTags(xmlDoc(r[1]),'sheet').forEach(function(s){var id=s.getAttribute('r:id')||s.getAttributeNS('http://schemas.openxmlformats.org/officeDocument/2006/relationships','id'),t=rel[id];
+    if(t){t=t.replace(/^\/?(xl\/)?/,'');order.push('xl/'+t)}})}
+  Object.keys(E).filter(function(n){return /^xl\/worksheets\/sheet\d+\.xml$/.test(n)}).sort(function(a,c){return (+a.match(/(\d+)\.xml/)[1])-(+c.match(/(\d+)\.xml/)[1])}).forEach(function(n){if(order.indexOf(n)<0)order.push(n)});
+  order=order.filter(function(n){return E[n]});
+  return Promise.all(order.map(function(n){return zipText(b,E[n])})).then(function(xs){return xs.map(function(x){
+   var rows=[];xTags(xmlDoc(x),'row').forEach(function(rw){var a=[],ri=(+rw.getAttribute('r')||rows.length+1)-1;
+    xTags(rw,'c').forEach(function(c,j){var t=c.getAttribute('t'),ref=c.getAttribute('r'),ci=ref?colNo(ref):j,v=xTags(c,'v')[0],val='';
+     if(t==='s')val=v?(ss[+v.textContent]||''):'';else if(t==='inlineStr')val=xTags(c,'t').map(function(e){return e.textContent}).join('');
+     else if(v){val=v.textContent;if(t!=='str'&&t!=='e'&&t!=='b'&&val!==''&&isFinite(val))val=+val}
+     a[ci]=val});
+    for(var k=0;k<a.length;k++)if(a[k]===undefined)a[k]='';rows[ri]=a});
+   for(var k=0;k<rows.length;k++)if(!rows[k])rows[k]=[];return rows})})})}
+function csvRows(t){t=String(t).replace(/^\ufeff/,'');var rows=[],row=[],f='',q=false,i,c,sep=(t.split('\n')[0].split(';').length>t.split('\n')[0].split(',').length)?';':',';
+ for(i=0;i<t.length;i++){c=t[i];if(q){if(c==='"'){if(t[i+1]==='"'){f+='"';i++}else q=false}else f+=c}
+  else if(c==='"')q=true;else if(c===sep){row.push(f);f=''}else if(c==='\n'||c==='\r'){if(c==='\r'&&t[i+1]==='\n')i++;row.push(f);rows.push(row);row=[];f=''}else f+=c}
+ if(f!==''||row.length){row.push(f);rows.push(row)}return rows}
+/* วันที่จากไฟล์ -> YYYY-MM-DD (รับ 2026/12/18, 18/12/2026, 18/12/2569, เลขวันที่ของ Excel) */
+function codDate(v){if(v===''||v==null)return '';
+ if(typeof v==='number'){if(v>20000&&v<80000){var d=new Date(Math.round((v-25569)*864e5));return d.getUTCFullYear()+'-'+String(d.getUTCMonth()+1).padStart(2,'0')+'-'+String(d.getUTCDate()).padStart(2,'0')}return ''}
+ var s=String(v).trim(),m=s.match(/(\d{4})[\/\-.](\d{1,2})[\/\-.](\d{1,2})/),y,mo,da;
+ if(m){y=+m[1];mo=+m[2];da=+m[3]}else{m=s.match(/(\d{1,2})[\/\-.](\d{1,2})[\/\-.](\d{2,4})/);if(!m)return '';da=+m[1];mo=+m[2];y=+m[3];if(y<100)y+=2000}
+ if(y>2400)y-=543;if(mo<1||mo>12||da<1||da>31)return '';
+ return y+'-'+String(mo).padStart(2,'0')+'-'+String(da).padStart(2,'0')}
+function codNum(v){if(typeof v==='number')return v;var s=String(v==null?'':v).replace(/[,\s฿]/g,'').replace(/บาท/g,'');return s!==''&&isFinite(s)?+s:NaN}
+var COLS={
+ trk:/consign|tracking|track(ing)?\s*no|awb|waybill|parcel\s*no|เลขพัสดุ|หมายเลขพัสดุ|เลขที่พัสดุ|เลขแทร็ก|เลขติดตาม/i,
+ name:/recipient|receiver|consignee|customer\s*name|ชื่อผู้รับ|ผู้รับ|ชื่อลูกค้า|^ชื่อ$/i,
+ amt:[/cod\s*collected\s*amount/i,/cod\s*amount|cod\s*value|ยอด\s*cod|cod\s*ที่เก็บได้|ยอดเก็บเงิน|เก็บเงินปลายทาง|ยอดเงิน\s*cod/i,/total\s*codr?|ยอดโอน|จำนวนเงิน|amount|ยอดเงิน/i],
+ pick:/act\s*pickup|pickup\s*date|ship(ping)?\s*date|send\s*date|วันที่ส่ง|วันที่รับพัสดุ|วันที่เข้ารับ/i,
+ got:/cod\s*collected\s*date|pod\s*date|delivered|วันที่เก็บเงิน|วันที่ส่งถึง/i,
+ tel:/phone|tel|mobile|เบอร์|โทร/i};
+function codFindCols(row){var h=row.map(function(x){return String(x==null?'':x).replace(/\s+/g,' ').trim()}),r={},i;
+ function f(re,not){for(i=0;i<h.length;i++)if(h[i]&&re.test(h[i])&&!(not&&not.test(h[i]))&&Object.keys(r).every(function(k){return r[k]!==i}))return i;return -1}
+ r.trk=f(COLS.trk);r.name=f(COLS.name,/sender|ผู้ส่ง|shop/i);
+ r.amt=-1;for(var j=0;j<COLS.amt.length&&r.amt<0;j++)r.amt=f(COLS.amt[j],/date|วันที่|fee|ค่าธรรมเนียม|charge/i);
+ r.pick=f(COLS.pick);r.got=f(COLS.got);r.tel=f(COLS.tel,/sender|ผู้ส่ง/i);
+ return r}
+/* หาแถวหัวตารางและข้อมูลจากไฟล์ของขนส่ง */
+function codTable(rows){
+ var hi=-1,c=null,i;
+ for(i=0;i<Math.min(rows.length,60);i++){var x=codFindCols(rows[i]||[]);if((x.trk>=0||x.name>=0)&&x.name>=0&&x.amt>=0){hi=i;c=x;break}}
+ if(hi<0)return null;
+ var top=rows.slice(0,hi).map(function(r){return (r||[]).join(' ')}).join(' \n '),meta={};
+ var m=top.match(/remit(?:tance)?\s*date\s*:?\s*([0-9\/\-.]+)/i)||top.match(/วันที่โอน(?:เงิน)?\s*:?\s*([0-9\/\-.]+)/);if(m)meta.remit=codDate(m[1]);
+ m=top.match(/stm\s*id\s*:?\s*([A-Za-z0-9\-]+)/i)||top.match(/statement\s*(?:no|id)\.?\s*:?\s*([A-Za-z0-9\-]+)/i);if(m)meta.stm=m[1];
+ m=top.match(/period\s*:?\s*([0-9\/\-.]+\s*-\s*[0-9\/\-.]+|[0-9\/\-.]+)/i);if(m)meta.period=m[1].replace(/\s+/g,'');
+ m=top.match(/(KEX|Kerry|Flash|J&T|J\s*&\s*T|Thailand\s*Post|ไปรษณีย์|Ninja|Best|DHL|SCG|Shopee\s*Xpress|Lazada)/i);if(m)meta.cour=m[1];
+ var out=[];
+ for(i=hi+1;i<rows.length;i++){var r=rows[i]||[],g=function(k){return c[k]>=0?r[c[k]]:''};
+  var trk=String(g('trk')==null?'':g('trk')).trim(),name=String(g('name')==null?'':g('name')).replace(/\s+/g,' ').trim(),amt=codNum(g('amt'));
+  var first=String(r.filter(function(v){return v!==''&&v!=null})[0]||'');
+  if(/^(total|grand\s*total|รวม|ยอดรวม)/i.test(first)&&!trk)continue;
+  if(/^(total|grand\s*total|รวม|ยอดรวม|sum)\b/i.test(first)&&!name)continue;
+  if(!name&&!/\d{6,}/.test(trk))continue;if(!isFinite(amt))continue;
+  out.push({trk:trk,name:name,amt:amt,pick:codDate(g('pick')),got:codDate(g('got')),tel:norm(String(g('tel')||''))})}
+ return {meta:meta,rows:out}}
+/* ชื่อแบบเทียบได้: ตัดคำนำหน้า เว้นวรรค และเครื่องหมาย */
+var CPRE=/^(?:\s*(?:คุณ|นางสาว|น\.ส\.|นาย|นาง|ด\.ช\.|ด\.ญ\.|k\.|khun\b|mrs\.?|mr\.?|ms\.?|miss\b|พี่|น้อง)\s*)+/i;
+function codNm(s){return String(s||'').normalize('NFC').toLowerCase().replace(/\(.*?\)/g,' ').replace(CPRE,'').replace(/[^a-z0-9ก-๎]/g,'')}
+function codFirst(s){var t=String(s||'').normalize('NFC').toLowerCase().replace(/\(.*?\)/g,' ').replace(CPRE,'').trim().split(/\s+/)[0]||'';return t.replace(/[^a-z0-9ก-๎]/g,'')}
+function lev(a,b){if(a===b)return 0;var m=a.length,n=b.length,p=[],q,i,j;for(j=0;j<=n;j++)p[j]=j;
+ for(i=1;i<=m;i++){q=[i];for(j=1;j<=n;j++)q[j]=Math.min(p[j]+1,q[j-1]+1,p[j-1]+(a[i-1]===b[j-1]?0:1));p=q}return p[n]}
+function dayDiff(a,b){return Math.round((Date.parse(a)-Date.parse(b))/864e5)}
+/* คะแนนจับคู่แถวในไฟล์กับบิล: ชื่อเป็นหลัก ยอดเงินกับวันที่ช่วยแยกคนชื่อซ้ำ */
+function codScore(r,o){
+ var a=codNm(r.name),b=codNm(o.name),s=0,why='';
+ if(r.tel&&r.tel.length>=9&&(norm(o.phone||'')===r.tel||norm(o.phone2||'')===r.tel)){s=70;why='เบอร์ตรง'}
+ else if(a&&a===b&&a.length>=2){s=60;why='ชื่อตรง'}
+ else{var fa=codFirst(r.name),fb=codFirst(o.name);
+  if(fa&&fa===fb&&fa.length>=2){s=48;why='ชื่อต้นตรง'}
+  else if(a.length>=3&&b.length>=3&&(a.indexOf(b)>=0||b.indexOf(a)>=0)){s=40;why='ชื่อคล้าย'}
+  else if(a.length>=5&&b.length>=5&&1-lev(a,b)/Math.max(a.length,b.length)>=0.8){s=34;why='ชื่อคล้าย'}
+  else return {s:0}}
+ if(r.amt&&Math.abs((+o.amount||0)-r.amt)<0.5)s+=20;
+ var ref=r.pick||r.got;
+ if(ref&&o.date){var dd=dayDiff(ref,o.date);if(dd>=0&&dd<=3)s+=15;else if(dd>=-2&&dd<=14)s+=5;else if(dd<-5||dd>45)s-=30}
+ return {s:s,why:why}}
+function codWaiting(){return S.orders.filter(function(o){return o.pay==='cod'&&!o.sum&&!o.ret&&!o.codp})}
+function codUsedTrk(){var m={};S.orders.forEach(function(o){if(o.codp&&o.codp.trk)m[o.codp.trk]=1});return m}
+/* จับคู่ทั้งไฟล์: เรียงคู่ที่คะแนนสูงก่อน บิลหนึ่งใช้ได้แถวเดียว */
+function codMatch(rows){
+ var W=codWaiting(),used=codUsedTrk(),pairs=[];
+ rows.forEach(function(r,i){r.cand=[];r.oid='';r.sc=0;r.dup=!!(r.trk&&used[r.trk]);if(r.dup)return;
+  W.forEach(function(o){var x=codScore(r,o);if(x.s>0){r.cand.push({id:o.id,s:x.s,why:x.why});pairs.push({i:i,id:o.id,s:x.s})}});
+  r.cand.sort(function(a,b){return b.s-a.s})});
+ pairs.sort(function(a,b){return b.s-a.s});var take={};
+ pairs.forEach(function(p){var r=rows[p.i];if(p.s<45||r.oid||take[p.id])return;r.oid=p.id;r.sc=p.s;take[p.id]=1});
+ rows.forEach(function(r){r.tie=false;if(!r.oid)return;r.tie=r.cand.some(function(c){return c.id!==r.oid&&c.s>=r.sc-5&&c.s>=45})});
+ return rows}
+function codPick(inp){var f=inp.files&&inp.files[0];if(!f)return;inp.value='';
+ var nm=f.name||'',low=nm.toLowerCase();
+ if(/\.pdf$/.test(low)||f.type==='application/pdf'){say('ไฟล์ PDF ยังอ่านในแอปไม่ได้ ใช้ไฟล์ Excel (.xlsx) หรือ .csv ที่ขนส่งส่งมา','alert','icer');return}
+ if(/\.xls$/.test(low)){say('ไฟล์ .xls แบบเก่ายังอ่านไม่ได้ เปิดไฟล์แล้วบันทึกเป็น .xlsx ก่อน','alert','icer');return}
+ var isCsv=/\.(csv|txt)$/.test(low)||/csv|text\/plain/.test(f.type);
+ var rd=new FileReader();
+ rd.onload=function(){var p;try{p=isCsv?Promise.resolve([csvRows(new TextDecoder().decode(rd.result))]):xlsxSheets(rd.result)}catch(e){p=Promise.reject(e)}
+  p.then(function(sheets){var t=null;for(var i=0;i<sheets.length&&!t;i++)t=codTable(sheets[i]);
+   if(!t||!t.rows.length){say('ไม่พบตารางยอดโอนในไฟล์นี้ (ต้องมีคอลัมน์ชื่อผู้รับและยอดเงิน)','alert','icer');return}
+   codLoad(t,nm)})
+  .catch(function(e){say(e&&e.message==='nods'?'เบราว์เซอร์นี้เปิดไฟล์ Excel ไม่ได้ ลองอัปเดตเครื่องเป็นรุ่นใหม่ หรือใช้ไฟล์ .csv':'อ่านไฟล์นี้ไม่ได้ ใช้ไฟล์ .xlsx หรือ .csv ที่ขนส่งส่งมา','alert','icer')})};
+ rd.readAsArrayBuffer(f)}
+function codLoad(t,src){
+ if(t.meta.stm&&S.codf.some(function(x){return x.stm===t.meta.stm})){
+  var old=S.codf.filter(function(x){return x.stm===t.meta.stm})[0];
+  say('ไฟล์นี้ (Stm '+t.meta.stm+') อัปไปแล้วเมื่อ '+new Date(old.time).toLocaleString('th-TH')+' ถ้าจะอัปใหม่ ให้กด "ย้อนกลับไฟล์นี้" ในรายการไฟล์ก่อน','alert','icer');return}
+ CODX={meta:t.meta,src:src,rows:codMatch(t.rows)};
+ if(CODX.rows.every(function(r){return r.dup})){CODX=null;say('ทุกรายการในไฟล์นี้บันทึกว่าโอนแล้วตั้งแต่ก่อนหน้านี้','alert','icer');return}
+ renderCod();var e=$('codrev');if(e&&e.scrollIntoView)e.scrollIntoView({block:'start'})}
+function codOrd(id){return S.orders.filter(function(o){return o.id===id})[0]}
+function codOptTxt(o){return (o.name||'-')+' · '+o.date+' · '+fmt(o.amount)+' ฿'}
+function codSel(i,v){if(!CODX)return;var r=CODX.rows[i];
+ if(v&&CODX.rows.some(function(x,j){return j!==i&&x.oid===v})){CODX.rows.forEach(function(x,j){if(j!==i&&x.oid===v){x.oid='';x.tie=false}})}
+ r.oid=v;var c=r.cand.filter(function(x){return x.id===v})[0];r.sc=c?c.s:(v?100:0);r.tie=false;r.hand=true;renderCod()}
+function codRevHTML(){var X=CODX,m=X.meta,rs=X.rows,ok=0,chk=0,no=0,dup=0,sum=0,msum=0;
+ rs.forEach(function(r){if(r.dup){dup++;return}sum+=r.amt;if(r.oid){msum+=r.amt;var o=codOrd(r.oid);if(!r.hand&&(r.sc<75||r.tie||(o&&Math.abs(o.amount-r.amt)>=0.5)))chk++;else ok++}else no++});
+ var W=codWaiting().slice().sort(function(a,b){return a.date<b.date?1:a.date>b.date?-1:0});
+ var h='<div class="card codrevc" id="codrev"><h2>'+ic('cash')+'ตรวจก่อนบันทึก</h2><div class="mu">'+esc(X.src||'')+(m.cour?' · '+esc(m.cour):'')+(m.stm?' · Stm '+esc(m.stm):'')+'</div>'+
+ '<div class="mu">ขนส่งโอนวันที่ <b style="color:var(--tx)">'+esc(m.remit||'ไม่ระบุในไฟล์ (ใช้วันนี้)')+'</b>'+(m.period?' · รอบ '+esc(m.period):'')+'</div>'+
+ '<div class="row" style="margin-top:8px"><div class="kpi"><span class="mu">ในไฟล์</span><b>'+(rs.length-dup)+' รายการ</b><span class="mu">'+fmt(sum)+' ฿</span></div><div class="kpi codk"><span class="mu">จับคู่ได้</span><b>'+(ok+chk)+' บิล</b><span class="mu">'+fmt(msum)+' ฿</span></div><div class="kpi"><span class="mu">ไม่เจอในรายชื่อ</span><b'+(no?' style="color:var(--er)"':'')+'>'+no+' รายการ</b></div></div>'+
+ (chk?'<div class="warn">'+ic('alert')+chk+' รายการจับคู่จากชื่อที่ไม่ตรงทั้งหมด หรือยอดเงินไม่ตรง ดูแถวที่มีป้ายสีส้มก่อนบันทึก</div>':'')+
+ (dup?'<div class="mu" style="margin-top:4px">'+dup+' รายการบันทึกว่าโอนแล้วตั้งแต่ไฟล์ก่อน จะข้ามไป</div>':'')+'<div class="codl">';
+ h+=rs.map(function(r,i){var o=r.oid?codOrd(r.oid):null,tags='';
+  if(r.dup)tags='<span class="ctag">บันทึกไว้แล้ว</span>';
+  else if(!o)tags='<span class="rtag">ไม่เจอในรายชื่อ</span>';
+  else{if(!r.hand&&(r.sc<75||r.tie))tags+='<span class="wtag">'+(r.tie?'มีบิลชื่อเดียวกันหลายใบ ตรวจดู':'ชื่อไม่ตรงทั้งหมด ตรวจดู')+'</span>';
+   if(Math.abs(o.amount-r.amt)>=0.5)tags+='<span class="wtag">ยอดบิล '+fmt(o.amount)+' ฿</span>'}
+  var opts='';if(!r.dup){var seen={},cs=r.cand.map(function(c){return codOrd(c.id)}).filter(Boolean);
+   opts='<option value="">ไม่จับคู่</option>'+(cs.length?'<optgroup label="ชื่อใกล้เคียง">'+cs.map(function(c){seen[c.id]=1;return '<option value="'+c.id+'"'+(c.id===r.oid?' selected':'')+'>'+esc(codOptTxt(c))+'</option>'}).join('')+'</optgroup>':'')+
+   '<optgroup label="บิล COD อื่นที่รอเงิน">'+W.filter(function(c){return !seen[c.id]}).slice(0,300).map(function(c){return '<option value="'+c.id+'"'+(c.id===r.oid?' selected':'')+'>'+esc(codOptTxt(c))+'</option>'}).join('')+'</optgroup>'}
+  return '<div class="cr'+(o&&!r.dup?' codhl':'')+'"><div class="ot"><b>'+esc(r.name||'-')+'</b>'+tags+'<span class="oam">'+fmt(r.amt)+' ฿</span></div><div class="mu">'+esc(r.trk||'')+(r.pick?' · ส่ง '+esc(r.pick):'')+'</div>'+
+   (r.dup?'':'<label class="mu" style="margin-top:4px">บิลในรายชื่อลูกค้า</label><select onchange="codSel('+i+',this.value)">'+opts+'</select>')+'</div>'}).join('');
+ h+='</div><button class="btn" onclick="codSave()">'+ic('checkc')+'บันทึกว่าโอนแล้ว '+(ok+chk)+' บิล</button><button class="btn g" onclick="CODX=null;renderCod()">ยกเลิก</button></div>';
+ return h}
+function codSave(){if(!CODX)return;var X=CODX,n=X.rows.filter(function(r){return r.oid&&!r.dup}).length;
+ var go=function(){var id=uid(),d=X.meta.remit||today(),f={id:id,time:Date.now(),src:X.src||'',remit:X.meta.remit||'',stm:X.meta.stm||'',period:X.meta.period||'',cour:X.meta.cour||'',rows:[]},tot=0;
+  X.rows.forEach(function(r){if(r.dup)return;var o=r.oid?codOrd(r.oid):null;if(o&&(o.codp||o.ret||o.pay!=='cod'))o=null;tot+=r.amt;
+   f.rows.push({trk:r.trk,name:r.name,amt:r.amt,pick:r.pick||'',oid:o?o.id:''});
+   if(o)o.codp={d:d,f:id,trk:r.trk||'',amt:r.amt,at:Date.now()}});
+  f.total=Math.round(tot*100)/100;S.codf.push(f);CODX=null;save();renderCod();window.scrollTo(0,0);toast('บันทึก COD โอนแล้ว '+n+' บิล')};
+ var no=X.rows.filter(function(r){return !r.oid&&!r.dup}).length;
+ if(no)ask('มี '+no+' รายการที่ยังไม่ได้จับคู่ จะเก็บไว้ในรายการไฟล์ จับคู่ทีหลังได้\nบันทึก '+n+' บิลว่าโอนแล้ว?',go,'บันทึก');else go()}
+/* ทำเครื่องหมายเอง / ยกเลิกทีละบิล */
+function codMark(id){var o=codOrd(id);if(!o||o.pay!=='cod'||o.ret||o.sum||o.codp)return;
+ ask('บันทึกว่าขนส่งโอนเงิน COD ของ '+o.name+' (สั่ง '+o.date+', '+fmt(o.amount)+' ฿) แล้ว?',function(){o.codp={d:today(),f:'manual',trk:'',amt:+o.amount||0,at:Date.now()};save();codRefresh();toast('บันทึกว่าโอนแล้ว')},'บันทึก')}
+function codUnmark(id){var o=codOrd(id);if(!o||!o.codp)return;
+ ask('ยกเลิก "COD โอนแล้ว" ของ '+o.name+' (สั่ง '+o.date+')? บิลจะกลับไปเป็นรอเงินโอน',function(){var f=o.codp.f;delete o.codp;
+  S.codf.forEach(function(x){if(x.id===f)x.rows.forEach(function(r){if(r.oid===id)r.oid=''})});save();codRefresh();toast('ยกเลิกแล้ว')},'ยกเลิกโอนแล้ว')}
+function codLink(fid,i,v){var f=S.codf.filter(function(x){return x.id===fid})[0];if(!f||!v)return;var r=f.rows[i],o=codOrd(v);if(!r||!o||o.codp)return;
+ r.oid=o.id;o.codp={d:f.remit||today(),f:f.id,trk:r.trk||'',amt:r.amt,at:Date.now()};save();renderCod();toast('จับคู่แล้ว')}
+function codUndo(fid){var f=S.codf.filter(function(x){return x.id===fid})[0];if(!f)return;
+ var n=S.orders.filter(function(o){return o.codp&&o.codp.f===fid}).length;
+ ask('ย้อนกลับไฟล์นี้? '+n+' บิลที่บันทึกจากไฟล์นี้จะกลับไปเป็นรอเงินโอน',function(){S.orders.forEach(function(o){if(o.codp&&o.codp.f===fid)delete o.codp});
+  S.codf=S.codf.filter(function(x){return x.id!==fid});save();renderCod();toast('ย้อนกลับไฟล์แล้ว')},'ย้อนกลับ')}
+function codRefresh(){if(CUR==='cod')renderCod();else if(CUR==='cus')renderCust();else if(CUR==='imp')renderHist()}
+function codFrom(){var v=S.settings.codFrom;if(v&&/^\d{4}-\d{2}-\d{2}$/.test(v))return v;var d=new Date();d.setDate(d.getDate()-30);return d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0')}
+function codSetFrom(v){if(/^\d{4}-\d{2}-\d{2}$/.test(v))S.settings.codFrom=v;else delete S.settings.codFrom;save();renderCod()}
+var CWOPEN=false,CFOPEN={},CODK=[];
+function renderCod(){
+ var fr=codFrom(),P=S.orders.filter(function(o){return o.codp&&o.pay==='cod'&&!o.sum&&!o.ret}),W=codWaiting().filter(function(o){return o.date>=fr});
+ var ps=P.reduce(function(a,o){return a+(+o.codp.amt||+o.amount||0)},0),ws=W.reduce(function(a,o){return a+(+o.amount||0)},0);
+ $('codk').innerHTML='<div class="kpi codk"><span class="mu">โอนแล้ว</span><b>'+fmt(ps)+' ฿</b><span class="mu">'+P.length+' บิล</span></div><div class="kpi"><span class="mu">ยังรอเงินโอน</span><b>'+fmt(ws)+' ฿</b><span class="mu">'+W.length+' บิล COD ตั้งแต่ '+esc(fr)+'</span></div>';
+ $('codfr').value=fr;
+ $('codrevw').innerHTML=CODX?codRevHTML():'';
+ /* รอเงินโอน */
+ W.sort(function(a,b){return a.date<b.date?-1:a.date>b.date?1:0});
+ $('codw').innerHTML='<h2>ยังรอเงินโอน <span class="mu" style="font-weight:400;font-size:14px">'+W.length+' บิล</span></h2>'+
+  (W.length?'<button class="btn g" style="margin:0 0 6px" onclick="CWOPEN=!CWOPEN;renderCod()">'+(CWOPEN?'ซ่อนรายชื่อ':'ดูรายชื่อ')+'</button>'+(CWOPEN?'<div>'+W.map(function(o){return '<div class="cr"><div class="ot"><b>'+esc(o.name||'-')+'</b><span class="mu">ส่ง '+esc(o.date)+'</span><span class="oam">'+fmt(o.amount)+' ฿</span></div><div class="mu">'+esc(o.phone||'')+' · '+esc(oText(o))+'</div><div class="oact"><button class="btn g" onclick="codMark(\''+o.id+'\')">'+ic('check')+'โอนแล้ว</button></div></div>'}).join('')+'</div><p class="mu">บิล COD ที่ส่งตั้งแต่วันที่ที่เลือกด้านบน ยังไม่ตีกลับ และยังไม่มีในไฟล์ยอดโอน กด "โอนแล้ว" ได้เองทีละบิล</p>':''):'<div class="mu">ไม่มีบิล COD ที่รอเงินในช่วงนี้</div>');
+ /* โอนแล้ว แยกตามวันที่ขนส่งโอน */
+ var q=COQ.trim().toLowerCase(),L=P.filter(function(o){return !q||String(o.name||'').toLowerCase().indexOf(q)>=0||String(o.phone||'').indexOf(q)>=0||String(o.codp.trk||'').toLowerCase().indexOf(q)>=0});
+ var G={};L.forEach(function(o){(G[o.codp.d]=G[o.codp.d]||[]).push(o)});
+ var ks=Object.keys(G).sort().reverse();CODK=[];
+ $('codp').innerHTML=ks.length?ks.map(function(d){var os=G[d].sort(function(a,b){return String(a.name).localeCompare(String(b.name),'th')}),t=os.reduce(function(a,o){return a+(+o.codp.amt||+o.amount||0)},0);
+   return '<div class="codg"><b>ขนส่งโอนวันที่ '+esc(d)+'</b> <span class="mu">· '+os.length+' บิล · '+fmt(t)+' ฿</span></div>'+os.map(function(o){
+    var dif=o.codp.amt&&Math.abs(o.codp.amt-o.amount)>=0.5;
+    return '<div class="cr codhl"><div class="ot"><b class="cn" onclick="openCust(CODK['+(CODK.push(ck(o))-1)+'])">'+esc(o.name||'-')+'</b><span class="mu">ส่ง '+esc(o.date)+'</span><span class="oam">'+fmt(o.codp.amt||o.amount)+' ฿</span></div><div class="mu">'+(o.codp.trk?esc(o.codp.trk)+' · ':'')+esc(oText(o))+(o.codp.f==='manual'?' · กดเอง':'')+(dif?' · <b style="color:#b26a00">ยอดบิล '+fmt(o.amount)+' ฿</b>':'')+'</div><div class="oact"><button class="btn g" onclick="codUnmark(\''+o.id+'\')">ยกเลิกโอนแล้ว</button></div></div>'}).join('')}).join('')
+  :'<div class="mu">'+(q?'ไม่พบที่ค้นหา':'ยังไม่มีบิล COD ที่บันทึกว่าโอนแล้ว อัปไฟล์จากขนส่งด้านบนได้เลย')+'</div>';
+ /* ไฟล์ที่อัปแล้ว */
+ var F=S.codf.slice().reverse(),Wall=codWaiting().slice().sort(function(a,b){return a.date<b.date?1:a.date>b.date?-1:0});
+ $('codf').innerHTML=F.length?F.map(function(f){var un=[];f.rows.forEach(function(r,i){var o=r.oid?codOrd(r.oid):null;if(!o||!o.codp||o.codp.f!==f.id)un.push(i)});
+   var mt=f.rows.length-un.length,op=CFOPEN[f.id];
+   return '<div class="pick" style="flex-wrap:wrap"><div style="flex:1;min-width:180px">โอนวันที่ '+esc(f.remit||'-')+' · '+f.rows.length+' รายการ · '+fmt(f.total)+' ฿<div class="mu">'+esc(f.src||'')+(f.stm?' · Stm '+esc(f.stm):'')+' · จับคู่ '+mt+(un.length?' · <b style="color:var(--er)">ยังไม่จับคู่ '+un.length+'</b>':'')+'</div><div class="mu">อัปเมื่อ '+new Date(f.time).toLocaleString('th-TH')+'</div></div>'+
+   (un.length?'<button class="btn g" style="margin:0 6px 0 0" onclick="CFOPEN[\''+f.id+'\']=!CFOPEN[\''+f.id+'\'];renderCod()">'+(op?'ซ่อน':'ดูที่ยังไม่จับคู่')+'</button>':'')+'<button class="btn r" style="margin:0" onclick="codUndo(\''+f.id+'\')">ย้อนกลับไฟล์นี้</button></div>'+
+   (op&&un.length?'<div class="hl">'+un.map(function(i){var r=f.rows[i];
+     return '<div class="cr"><div class="ot"><b>'+esc(r.name||'-')+'</b><span class="oam">'+fmt(r.amt)+' ฿</span></div><div class="mu">'+esc(r.trk||'')+(r.pick?' · ส่ง '+esc(r.pick):'')+'</div><select onchange="codLink(\''+f.id+'\','+i+',this.value)"><option value="">เลือกบิลที่ตรงกับรายการนี้</option>'+Wall.slice(0,300).map(function(o){return '<option value="'+o.id+'">'+esc(codOptTxt(o))+'</option>'}).join('')+'</select></div>'}).join('')+'</div>':'')}).join('')
+  :'<div class="mu">ยังไม่มีไฟล์</div>';
+}
 
 /* ---------- แก้ไขบิล ---------- */
 /* แก้ราคา จำนวน รุ่น และโอน/COD ของบิลเดียว: สต๊อกปรับตามส่วนต่าง สรุปยอดคิดจากบิลใหม่
@@ -849,7 +1104,7 @@ function edApply(o,E){
  o.items=its.map(function(it){var p=prod(it.pid),old=oItems(o).filter(function(x){return x.pid===it.pid})[0];
   return {pid:it.pid,pname:p?p.name:(old?old.pname:'-'),qty:it.qty,unitCost:uc[it.pid]!=null?uc[it.pid]:(p?p.cost:0)}});
  o.pid=o.items[0].pid;o.pname=o.items[0].pname;o.unitCost=o.items[0].unitCost;o.qty=o.items.reduce(function(a,it){return a+it.qty},0);
- o.amount=Math.round((+E.amount||0)*100)/100;if(!wasRet)o.pay=E.pay;o.edAt=Date.now();
+ o.amount=Math.round((+E.amount||0)*100)/100;if(!wasRet)o.pay=E.pay;if(o.pay!=='cod')delete o.codp;o.edAt=Date.now();
  if(wasRet){var sh=itemShares(o),any=false;
   o.items.forEach(function(it,i){if(!(rp[it.pid]||!rq[it.pid]))return;any=true;var p=prod(it.pid),q=it.qty||0;if(p)p.stock+=q;
    S.adj.push({id:uid(),date:wasRet,pid:it.pid,pname:it.pname,type:'return',qty:q,loss:Math.round(Math.max(0,sh[i]-(it.unitCost||0)*q)*100)/100,sd:p?q:0,note:'ตีกลับ: '+o.name+' (สั่ง '+o.date+')',oid:o.id})});
@@ -2086,8 +2341,8 @@ function storeTest(){
 }
 
 /* ---------- เก็บข้อมูลในบัญชี Claude (เมื่อเปิดเป็นหน้าเว็บของ Claude) ---------- */
-var CL={db:null,base:'',on:false,quit:false,last:{},busy:{},next:{},run:0,dl:null,got:{},need:6};
-var KINDS=['products','orders','batches','adj'];
+var CL={db:null,base:'',on:false,quit:false,last:{},busy:{},next:{},run:0,dl:null,got:{},need:7};
+var KINDS=['products','orders','batches','adj','codf'];
 function cj(v){return JSON.parse(JSON.stringify(v))}
 function sj(v){if(Array.isArray(v))return '['+v.map(sj).join(',')+']';if(v&&typeof v==='object')return '{'+Object.keys(v).sort().filter(function(k){return v[k]!==undefined}).map(function(k){return JSON.stringify(k)+':'+sj(v[k])}).join(',')+'}';return JSON.stringify(v===undefined?null:v)}
 function clStat(){if(!CL.on||!$('stat'))return;var n=Object.keys(CL.next).length+CL.run;$('stat').innerHTML=n?ic('disk')+'กำลังบันทึก…':ic('checkc','icok')+'บันทึกในบัญชีแล้ว'}
@@ -2118,7 +2373,7 @@ function clPump(){
 }
 function clRefresh(force){
  var a=document.activeElement;if(!force&&a&&/INPUT|TEXTAREA|SELECT/.test(a.tagName))return;
- if(CUR==='imp')renderHist();else if(CUR==='lbl')renderLabels();else if(CUR==='sum')renderSummary();else if(CUR==='cht')renderChart();else if(CUR==='prd')renderProducts();
+ if(CUR==='imp')renderHist();else if(CUR==='lbl')renderLabels();else if(CUR==='sum')renderSummary();else if(CUR==='cht')renderChart();else if(CUR==='prd')renderProducts();else if(CUR==='cod')renderCod();
 }
 function clMine(p){return CL.busy[p]||(p in CL.next)}
 function clSnap(kind,snap){
@@ -2349,7 +2604,7 @@ function impJSON(inp){
  r.onload=function(){
   try{var d=JSON.parse(r.result);if(!Array.isArray(d.products))throw 0;
    ask('แทนที่ข้อมูลปัจจุบันด้วยไฟล์นี้?',function(){
-   S=d;S.orders=S.orders||[];S.batches=S.batches||[];S.settings=Object.assign({rate:0,extra:0,codFee:30,codFree:2},S.settings);S.exp=S.exp||{};S.adj=S.adj||[];fixProds();migAds();S.settings.bakAt=Date.now();save();D=[];renderReview();renderHist();renderBak();toast('นำเข้าสำเร็จ')},'แทนที่')}
+   S=d;S.orders=S.orders||[];S.batches=S.batches||[];S.settings=Object.assign({rate:0,extra:0,codFee:30,codFree:2},S.settings);S.exp=S.exp||{};S.adj=S.adj||[];S.codf=S.codf||[];fixProds();migAds();S.settings.bakAt=Date.now();save();D=[];renderReview();renderHist();renderBak();toast('นำเข้าสำเร็จ')},'แทนที่')}
   catch(e){say('ไฟล์ไม่ถูกต้อง')}
   inp.value='';
  };
